@@ -7,7 +7,7 @@ export const BRAND = {
   mark: 'MARÉE',
   markKo: '호텔 마레',
   place: '강릉 · 강문해변',
-  tagline: '동해를 정면으로 마주한 13층, 260실',
+  tagline: '동해를 정면으로 마주한 5층, 80실',
 };
 
 /** Gangmun Beach, Gangneung. The coast faces east: the sun rises from the sea. */
@@ -27,8 +27,11 @@ export const LOCATION = {
  * ------------------------------------------------------------------ */
 
 export const HOTEL = {
-  floors: 13,
-  roomsPerSide: 10,
+  /* Sized to the hero photograph rather than the other way round: a low
+   * seafront building, not a tower. Changing these two numbers carries
+   * through the inventory, the facade and the corridor. */
+  floors: 5,
+  roomsPerSide: 8,
   floorHeight: 3.5,
   bayWidth: 7.0,
   podiumHeight: 7.2,
