@@ -15,12 +15,13 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { GradeShader } from './grade.js';
 
-import { CAMERA, HOTEL, BRAND } from './config.js';
+import { CAMERA, HOTEL, BRAND, EXTERIOR } from './config.js';
 import { Atmosphere } from './sky.js';
 import { Ocean } from './ocean.js';
 import { Shore } from './shore.js';
 import { Hotel } from './hotel.js';
 import { Corridor } from './corridor.js';
+import { FacadeView } from './facade.js';
 import { UI } from './ui.js';
 import { buildInventory, floorSummary } from './inventory.js';
 import { formatKst, skyPhaseLabel } from './time.js';
@@ -33,11 +34,13 @@ class App {
     this.canvas = document.getElementById('scene');
     this.fade = document.getElementById('fade');
 
+    this.imageMode = EXTERIOR.mode === 'image';
     this._initRenderer();
     this._initWorld();
     this._initInterior();
     this._initCamera();
     this._initUI();
+    this._initFacade();
     this._initInput();
 
     this.stage = 'search';
@@ -122,6 +125,44 @@ class App {
     this.composer.addPass(new ShaderPass(GradeShader));
   }
 
+  /** In image mode the exterior is a photograph; the 3D world is not drawn. */
+  _initFacade() {
+    if (!this.imageMode) return;
+    this.facadeView = new FacadeView(document.getElementById('facade'), {
+      onPickFloor: (floor) => this.openFloor(floor),
+      onHoverFloor: (floor, anchor) => this._facadeHover(floor, anchor),
+    });
+    this.facadeView.setCalibration(EXTERIOR.image);
+    this.facadeView.setFraming(1.0, [0.5, 0.5]);
+    this.facadeView.setOverlayVisible(false);
+    this.facadeView.show();
+    this.facadeShown = true;
+    this.canvas.style.display = 'none';
+  }
+
+  /** Which layer the current stage belongs to. */
+  _isInterior() {
+    return ['corridor', 'entering', 'room', 'leaving'].includes(this.stage);
+  }
+
+  _applyLayers() {
+    if (!this.imageMode) return;
+    const interior = this._isInterior();
+    this.canvas.style.display = interior ? 'block' : 'none';
+    if (interior && this.facadeShown) { this.facadeView.hide(); this.facadeShown = false; }
+    if (!interior && !this.facadeShown) { this.facadeView.show(); this.facadeShown = true; }
+  }
+
+  _facadeHover(floor, anchor) {
+    if (!floor || !this.inventory || !anchor) { this.ui.hideFloorCard(); return; }
+    const summary = floorSummary(this.inventory, floor);
+    this.ui.showFloorCard(
+      summary,
+      clamp(anchor.x + 26, 12, window.innerWidth - 248),
+      clamp(anchor.y - 70, 76, window.innerHeight - 220)
+    );
+  }
+
   _initUI() {
     this.ui = new UI({
       onSearch: (stay) => this.search(stay),
@@ -186,6 +227,7 @@ class App {
     this.composer.setSize(w, h);
     this.bloom.setSize(w, h);
     this.corridor?.resize(w, h);
+    this.facadeView?.layout();
   }
 
   /* ---------------- stages ---------------- */
@@ -198,6 +240,24 @@ class App {
     this.ui.setSearchBusy(true);
     this.ui.setIntroVisible(false);
     this._goStage('arriving');
+
+    if (this.imageMode) {
+      this.facadeView.setInventory(this.inventory);
+      const z0 = 1.0, c0 = [0.5, 0.5];
+      const z1 = EXTERIOR.image.zoom, c1 = EXTERIOR.image.center;
+      this.timeline.clear();
+      this.timeline.add(2.6, (t) => {
+        this.facadeView.setFraming(
+          lerp(z0, z1, t),
+          [lerp(c0[0], c1[0], t), lerp(c0[1], c1[1], t)]
+        );
+      }, ease.inOutCubic, () => {
+        this.ui.setSearchBusy(false);
+        this.facadeView.setOverlayVisible(true);
+        this._goStage('facade');
+      });
+      return;
+    }
 
     const from = this.camPos.clone();
     const fromT = this.camTarget.clone();
@@ -227,6 +287,7 @@ class App {
     if (!list.some((r) => r.available)) return;
     this.hotel.selectedFloor = floor;
     this.ui.hideFloorCard();
+    if (this.imageMode) this.facadeView.setOverlayVisible(false);
 
     this._crossfade(() => {
       this.corridor.enter(floor, list, this.inventory.nights);
@@ -265,6 +326,25 @@ class App {
         this._goStage('departing');
         this.hotel.setHoverFloor(null);
         this.ui.hideFloorCard();
+
+        if (this.imageMode) {
+          this.facadeView.setOverlayVisible(false);
+          const z0 = EXTERIOR.image.zoom, c0 = EXTERIOR.image.center;
+          this.timeline.clear();
+          this.timeline.add(2.0, (t) => {
+            this.facadeView.setFraming(
+              lerp(z0, 1.0, t),
+              [lerp(c0[0], 0.5, t), lerp(c0[1], 0.5, t)]
+            );
+          }, ease.inOutCubic, () => {
+            this.facadeView.clearInventory();
+            this.inventory = null;
+            this.ui.setIntroVisible(true);
+            this._goStage('search');
+          });
+          return;
+        }
+
         const from = this.camPos.clone();
         const fromT = this.camTarget.clone();
         const to = v3(CAMERA.aerial.pos);
@@ -300,6 +380,7 @@ class App {
       room: this.corridor.currentRoom ? `${this.corridor.currentRoom.number}호` : '객실',
     };
     this.ui.setStage(stage, labels[stage] ?? '');
+    this._applyLayers();
     this.renderPass.scene = this._activeScene();
     this.renderPass.camera = this._activeCamera();
   }
@@ -332,6 +413,7 @@ class App {
 
   _onClick() {
     if (this.dragged) return;
+    if (this.imageMode && !this._isInterior()) return;
     if (this.stage === 'facade' && this.hoverFloor) {
       this.openFloor(this.hoverFloor);
     } else if (this.stage === 'corridor') {
@@ -364,12 +446,16 @@ class App {
     // threshold means the same thing on screen at any hour.
     this.bloom.threshold = 0.95 / Math.max(sky.exposure, 0.05);
 
-    this.ocean.update(dt, this.camera, sky);
-    this.shore.update(dt, sky);
-    this.hotel.update(dt, this.camera, sky);
-
-    this._updateCamera(dt);
-    this._updateHover(dt);
+    const interior = this._isInterior();
+    if (!this.imageMode) {
+      this.ocean.update(dt, this.camera, sky);
+      this.shore.update(dt, sky);
+      this.hotel.update(dt, this.camera, sky);
+      this._updateCamera(dt);
+      this._updateHover(dt);
+    } else {
+      this.facadeView?.update(dt);
+    }
 
     if (this.corridor) {
       this.corridor.update(dt, this.stage, this.pointer, this.pointerPx, this.ui);
@@ -381,7 +467,8 @@ class App {
       this.ui.setClock(formatKst(sky.date), skyPhaseLabel(sky.sunAltitudeDeg));
     }
 
-    this.composer.render();
+    // In image mode nothing 3D is on screen until you step inside.
+    if (!this.imageMode || interior) this.composer.render();
   }
 
   _updateCamera(dt) {

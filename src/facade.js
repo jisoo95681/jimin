@@ -82,6 +82,7 @@ export class FacadeView {
     this.bandV = 0.5;
     this.bandOpacity = 0;
     this.imageRect = { x: 0, y: 0, w: 1, h: 1 };
+    this.framing = null;
 
     this.img = new Image();
     this.img.alt = '';
@@ -95,9 +96,13 @@ export class FacadeView {
     this.svg.setAttribute('preserveAspectRatio', 'none');
     this.root.appendChild(this.svg);
 
-    this.lights = document.createElementNS(SVG_NS, 'g');
-    this.lights.setAttribute('class', 'facade-lights');
-    this.svg.appendChild(this.lights);
+    // Every window in the photograph is already lit, so a search result cannot
+    // be shown by adding light. The matching rooms are the ones left bright:
+    // this path darkens the whole tower and punches holes where they are.
+    this.vacancy = document.createElementNS(SVG_NS, 'path');
+    this.vacancy.setAttribute('class', 'facade-vacancy');
+    this.vacancy.setAttribute('fill-rule', 'evenodd');
+    this.svg.appendChild(this.vacancy);
 
     this.scrim = document.createElementNS(SVG_NS, 'path');
     this.scrim.setAttribute('class', 'facade-scrim');
@@ -122,6 +127,12 @@ export class FacadeView {
     this.Hinv = cal.quad;
     this.img.src = cal.src;
     this._buildLights();
+    this.layout();
+  }
+
+  /** Push in or pull back without recutting the picture. */
+  setFraming(zoom, center) {
+    this.framing = { zoom, center };
     this.layout();
   }
 
@@ -163,8 +174,8 @@ export class FacadeView {
     const r = this.root.getBoundingClientRect();
     const nw = this.img.naturalWidth || 16;
     const nh = this.img.naturalHeight || 9;
-    const zoom = this.cal?.zoom ?? 1;
-    const [cu, cv] = this.cal?.center ?? [0.5, 0.5];
+    const zoom = this.framing?.zoom ?? this.cal?.zoom ?? 1;
+    const [cu, cv] = this.framing?.center ?? this.cal?.center ?? [0.5, 0.5];
     const scale = Math.max(r.width / nw, r.height / nh) * zoom;
     const w = nw * scale, h = nh * scale;
     // Put `center` at the middle of the view, then hold the image over the
@@ -174,11 +185,12 @@ export class FacadeView {
     x = Math.min(0, Math.max(r.width - w, x));
     y = Math.min(0, Math.max(r.height - h, y));
     this.imageRect = { x, y, w, h };
+    this.img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     this.svg.setAttribute('viewBox', `0 0 ${r.width} ${r.height}`);
     this.svg.setAttribute('width', r.width);
     this.svg.setAttribute('height', r.height);
     this._paintBand();
-    this._placeLights();
+    this._paintLights();
   }
 
   /** Normalised image coordinates -> container pixels. */
@@ -210,50 +222,49 @@ export class FacadeView {
   /* ---------------- lights ---------------- */
 
   _buildLights() {
-    this.lights.replaceChildren();
     this.lightCells = [];
     const { floors, bays } = this.cal;
     for (let f = 1; f <= floors; f++) {
-      for (let b = 0; b < bays; b++) {
-        const el = document.createElementNS(SVG_NS, 'polygon');
-        el.setAttribute('class', 'facade-light');
-        el.style.opacity = '0';
-        this.lights.appendChild(el);
-        this.lightCells.push({ el, floor: f, bay: b });
-      }
+      for (let b = 0; b < bays; b++) this.lightCells.push({ floor: f, bay: b });
     }
   }
 
-  _placeLights() {
-    if (!this.cal) return;
-    const [iu, iv] = this.cal.windowInset || [0.17, 0.26];
-    const { bays } = this.cal;
-    for (const cell of this.lightCells) {
-      const [v0, v1] = this._floorSpan(cell.floor);
-      const u0 = (cell.bay + iu) / bays;
-      const u1 = (cell.bay + 1 - iu) / bays;
-      const dv = (v1 - v0) * iv;
-      cell.el.setAttribute('points', this._polygon(u0, v0 + dv, u1, v1 - dv));
-    }
-  }
+  _placeLights() { this._paintLights(); }
 
+  /** Dark over the tower, open where a matching room is. */
   _paintLights() {
-    if (!this.cal) return;
-    const lit = new Set();
-    if (this.inventory) {
-      for (const room of this.inventory.rooms) {
-        if (room.ocean && room.available) lit.add(`${room.floor}:${room.bay}`);
-      }
+    if (!this.cal || !this.img.naturalWidth) return;
+    if (!this.inventory) {
+      this.vacancy.setAttribute('d', '');
+      this.vacancy.style.opacity = '0';
+      return;
     }
+    const open = new Set();
+    for (const room of this.inventory.rooms) {
+      if (room.ocean && room.available) open.add(`${room.floor}:${room.bay}`);
+    }
+
+    const [iu, iv] = this.cal.windowInset || [0.12, 0.2];
+    const { bays } = this.cal;
+    const toPath = (pts) => `M${pts.split(' ').join('L')}Z`;
+
+    // Outer ring is the whole guest-floor block, slightly bled so the edge of
+    // the dimming does not sit exactly on the building's silhouette.
+    let d = toPath(this._polygon(-0.012, -0.004, 1.012, 1.004));
     for (const cell of this.lightCells) {
-      cell.el.style.opacity = lit.has(`${cell.floor}:${cell.bay}`) ? '1' : '0';
+      if (!open.has(`${cell.floor}:${cell.bay}`)) continue;
+      const [v0, v1] = this._floorSpan(cell.floor);
+      const dv = (v1 - v0) * iv;
+      d += ' ' + toPath(this._polygon((cell.bay + iu) / bays, v0 + dv, (cell.bay + 1 - iu) / bays, v1 - dv));
     }
+    this.vacancy.setAttribute('d', d);
+    this.vacancy.style.opacity = '1';
   }
 
   /* ---------------- hover ---------------- */
 
   _pointer(px, py) {
-    if (!this.cal || !this.inventory) return;
+    if (!this.cal || !this.inventory || this.overlayOn === false) return;
     const r = this.root.getBoundingClientRect();
     const uv = this._toUnit(px - r.left, py - r.top);
     let floor = null;
@@ -291,6 +302,11 @@ export class FacadeView {
       this.bandOpacity = damp(this.bandOpacity, 0, 9, dt);
     }
     this._paintBand();
+  }
+
+  setOverlayVisible(v) {
+    this.svg.style.opacity = v ? '1' : '0';
+    this.overlayOn = v;
   }
 
   _paintBand() {
