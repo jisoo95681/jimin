@@ -292,9 +292,8 @@ export class Atmosphere {
 
   _buildClouds() {
     this.clouds = new THREE.Group();
-    this.clouds.renderOrder = 2;
     this.cloudItems = [];
-    const COUNT = 13;
+    const COUNT = 12;
     for (let i = 0; i < COUNT; i++) {
       const tex = cloudSprite(i % 5);
       const mat = new THREE.MeshBasicMaterial({
@@ -305,24 +304,36 @@ export class Atmosphere {
         fog: false,
         side: THREE.DoubleSide,
       });
-      const w = 900 + Math.random() * 1600;
-      const h = w * (0.34 + Math.random() * 0.12);
+      const w = 1100 + Math.random() * 1900;
+      const h = w * (0.32 + Math.random() * 0.12);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-      const band = i < 5 ? 0 : i < 10 ? 1 : 2;
-      m.position.set(
-        -2000 + Math.random() * 11000,
-        [820, 1250, 1750][band] + (Math.random() - 0.5) * 240,
-        -7000 + Math.random() * 14000
-      );
       m.userData = {
-        baseOpacity: 0.3 + Math.random() * 0.3,
-        drift: 2.4 + Math.random() * 2.2,
-        band,
+        baseOpacity: 0.26 + Math.random() * 0.3,
+        drift: 3.5 + Math.random() * 3,
+        band: i % 3,
       };
+      this._placeCloud(m, true);
       this.clouds.add(m);
       this.cloudItems.push(m);
     }
     this.scene.add(this.clouds);
+  }
+
+  /**
+   * Clouds live on a far annulus. Billboarded towards the viewer, one parked
+   * near the camera fills half the frame with grey, so none is allowed close.
+   */
+  _placeCloud(m, initial) {
+    const R_MIN = 3400, R_MAX = 12000;
+    const r = initial
+      ? R_MIN + Math.random() * (R_MAX - R_MIN)
+      : R_MAX - Math.random() * 1200;
+    const a = Math.random() * Math.PI * 2;
+    m.position.set(
+      Math.cos(a) * r,
+      [1000, 1500, 2100][m.userData.band] + (Math.random() - 0.5) * 260,
+      Math.sin(a) * r
+    );
   }
 
   _buildSnow() {
@@ -483,7 +494,7 @@ export class Atmosphere {
 
     for (const c of this.cloudItems) {
       c.position.x -= c.userData.drift * dt;
-      if (c.position.x < -4500) c.position.x = 11500;
+      if (Math.hypot(c.position.x, c.position.z) > 13500) this._placeCloud(c, false);
       if (camera) {
         c.rotation.set(0, Math.atan2(
           camera.position.x - c.position.x,
