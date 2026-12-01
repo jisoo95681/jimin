@@ -491,41 +491,60 @@ export function seascapeArt(seed = 3) {
   });
 }
 
-/** Distant town for the city-view window: hills + scattered windows. */
-export function cityBackdrop(nightMix = 0) {
-  const W = 1024, H = 512;
-  const { c, g } = surface(W, H);
-  g.clearRect(0, 0, W, H);
-  const rnd = mulberry32(99);
-  // hills
-  for (let layer = 0; layer < 3; layer++) {
-    const baseY = H * (0.52 + layer * 0.07);
-    const amp = 46 - layer * 12;
-    g.beginPath();
-    g.moveTo(0, H);
-    for (let x = 0; x <= W; x += 8) {
-      const y = baseY - Math.sin(x * 0.004 + layer * 2.1) * amp - Math.sin(x * 0.011 + layer) * amp * 0.4;
-      g.lineTo(x, y);
+/** Distant town for the city-view window: hills and a low-rise band. */
+export function cityBackdrop() {
+  return memo('city:base', () => {
+    const W = 1024, H = 512;
+    const { c, g } = surface(W, H);
+    const rnd = mulberry32(99);
+    g.fillStyle = 'rgba(0,0,0,0)';
+    g.clearRect(0, 0, W, H);
+    for (let layer = 2; layer >= 0; layer--) {
+      const baseY = H * (0.52 + layer * 0.07);
+      const amp = 46 - layer * 12;
+      g.beginPath();
+      g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 8) {
+        const y = baseY - Math.sin(x * 0.004 + layer * 2.1) * amp - Math.sin(x * 0.011 + layer) * amp * 0.4;
+        g.lineTo(x, y);
+      }
+      g.lineTo(W, H);
+      g.closePath();
+      const v = 54 + layer * 26;
+      g.fillStyle = `rgb(${v},${v + 6},${v + 2})`;
+      g.fill();
     }
-    g.lineTo(W, H);
-    g.closePath();
-    const v = 0.22 + layer * 0.06;
-    g.fillStyle = `rgba(${Math.round(70 * v * 3)},${Math.round(78 * v * 3)},${Math.round(72 * v * 3)},1)`;
-    g.fill();
-  }
-  // low-rise town band
-  g.fillStyle = 'rgba(46,46,50,1)';
-  for (let x = 0; x < W; x += 6) {
-    const h = 10 + rnd() * 46;
-    g.fillRect(x, H * 0.72 - h, 5, h + 40);
-  }
-  if (nightMix > 0) {
-    for (let i = 0; i < 1400; i++) {
+    g.fillStyle = 'rgb(44,44,48)';
+    for (let x = 0; x < W; x += 6) {
+      const h = 10 + rnd() * 46;
+      g.fillRect(x, H * 0.72 - h, 5, h + 60);
+    }
+    return finish(c, { repeat: [1, 1] });
+  });
+}
+
+/** The same town after dark: window lights only, to lay over the silhouette. */
+export function cityLights() {
+  return memo('city:lights', () => {
+    const W = 1024, H = 512;
+    const { c, g } = surface(W, H);
+    const rnd = mulberry32(1771);
+    g.clearRect(0, 0, W, H);
+    for (let i = 0; i < 2600; i++) {
       const x = rnd() * W;
-      const y = H * 0.72 - rnd() * 48;
-      g.fillStyle = `rgba(255,${190 + rnd() * 50},${130 + rnd() * 60},${0.25 + rnd() * 0.7 * nightMix})`;
+      const y = H * 0.72 - rnd() * 52;
+      g.fillStyle = `rgba(255,${190 + rnd() * 50},${130 + rnd() * 60},${0.3 + rnd() * 0.7})`;
       g.fillRect(x, y, 2, 2.4);
     }
-  }
-  return finish(c, { repeat: [1, 1] });
+    // a few street runs
+    for (let i = 0; i < 5; i++) {
+      const y = H * 0.70 + rnd() * 34;
+      for (let x = rnd() * 200; x < W; x += 7 + rnd() * 5) {
+        g.fillStyle = `rgba(255,214,160,${0.25 + rnd() * 0.4})`;
+        g.fillRect(x, y, 2, 2);
+      }
+    }
+    return finish(c, { repeat: [1, 1] });
+  });
 }
+

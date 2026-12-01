@@ -11,7 +11,7 @@
 
 import * as THREE from 'three';
 import { PALETTE } from './config.js';
-import { walnut, plaster, travertine, boucle, roomRug, seascapeArt, cityBackdrop } from './textures.js';
+import { walnut, plaster, travertine, boucle, roomRug, seascapeArt, cityBackdrop, cityLights } from './textures.js';
 import { clamp, lerp, damp, smoothstep } from './anim.js';
 import { makeSkyView, syncSkyView } from './skyview.js';
 
@@ -65,7 +65,7 @@ export class Room {
       map: bou.map, normalMap: bou.normalMap, color: 0xd9cfbd, roughness: 0.97,
     });
     this.mSheer = new THREE.MeshStandardMaterial({
-      color: 0xf2ece1, roughness: 1, transparent: true, opacity: 0.3, side: THREE.DoubleSide,
+      color: 0xf2ece1, roughness: 1, transparent: true, opacity: 0.1, side: THREE.DoubleSide,
     });
     this.mDrape = new THREE.MeshStandardMaterial({
       color: 0x8d8372, roughness: 0.98, side: THREE.DoubleSide,
@@ -316,11 +316,21 @@ export class Room {
     this.viewPlane.renderOrder = -1;
     this.windowGroup.add(this.viewPlane);
 
-    this.mCityView = new THREE.MeshBasicMaterial({ map: cityBackdrop(1), fog: false, transparent: true });
+    this.mCityView = new THREE.MeshBasicMaterial({ map: cityBackdrop(), fog: false, transparent: true });
     this.cityPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mCityView);
     this.cityPlane.rotation.y = -Math.PI / 2;
     this.cityPlane.visible = false;
     this.windowGroup.add(this.cityPlane);
+
+    // The town's windows come on with the dark, laid over the silhouette.
+    this.mCityLights = new THREE.MeshBasicMaterial({
+      map: cityLights(), fog: false, transparent: true, opacity: 0,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+    });
+    this.cityLightPlane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mCityLights);
+    this.cityLightPlane.rotation.y = -Math.PI / 2;
+    this.cityLightPlane.visible = false;
+    this.windowGroup.add(this.cityLightPlane);
 
     // Glazing, frame, balcony rail.
     this.glazing = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mGlass);
@@ -460,6 +470,9 @@ export class Room {
     this.cityPlane.scale.copy(this.viewPlane.scale);
     this.cityPlane.position.copy(this.viewPlane.position);
     this.cityPlane.visible = !room.ocean;
+    this.cityLightPlane.scale.copy(this.viewPlane.scale);
+    this.cityLightPlane.position.copy(this.viewPlane.position).setX(this.viewPlane.position.x - 0.1);
+    this.cityLightPlane.visible = !room.ocean;
     this.rail.scale.set(1, 1, W - 0.2);
     this.rail.position.set(2.35, 0.56, 0);
     this.railCap.scale.set(1, 1, W - 0.2);
@@ -502,7 +515,7 @@ export class Room {
 
   /** Where the camera comes to rest once inside. */
   restingPose() {
-    return { x: Math.min(this.D * 0.42, 3.4), y: 1.56, z: 0, yaw: 0, pitch: -0.055 };
+    return { x: clamp(this.D * 0.22, 1.5, 2.4), y: 1.56, z: 0, yaw: 0, pitch: -0.045 };
   }
 
   update(dt, sky) {
@@ -510,15 +523,18 @@ export class Room {
 
     const night = sky.nightFactor;
     const day = sky.dayFactor;
+    const comp = sky.exposureComp ?? 1;
 
     // Window view tracks the real sky.
     syncSkyView(this.viewUniforms, sky, dt, { facingEast: this.current.ocean, horizonY: 0.47 });
 
-    this.mCityView.color.setScalar(1).lerp(new THREE.Color(0x2a3240), night * 0.55);
+    // The hills take the sky's light; the lit windows fade up after dark.
+    this.mCityView.color.copy(sky.horizonRadiance).multiplyScalar(1.5)
+      .lerp(new THREE.Color(0x121722), night * 0.8);
     this.mCityView.opacity = 1;
+    this.mCityLights.opacity = Math.pow(night, 0.7) * comp * 3.0;
 
     // Lamps come up as the daylight goes, held steady against exposure.
-    const comp = sky.exposureComp ?? 1;
     const lampOn = lerp(0.12, 1, 1 - day * 0.86) * comp;
     this.lampA.intensity = damp(this.lampA.intensity, lampOn * 5.5, 2, dt);
     this.lampB.intensity = this.lampA.intensity;
