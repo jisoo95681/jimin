@@ -223,7 +223,7 @@ export class Atmosphere {
       side: THREE.BackSide,
       transparent: true,
       depthWrite: false,
-      depthTest: false,
+      depthTest: true,
       fog: false,
     });
     this.night = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat);
@@ -280,7 +280,7 @@ export class Atmosphere {
       fragmentShader: starFrag,
       transparent: true,
       depthWrite: false,
-      depthTest: false,
+      depthTest: true,
       blending: THREE.AdditiveBlending,
       fog: false,
     });
