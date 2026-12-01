@@ -587,15 +587,20 @@ export class Corridor {
       syncSkyView(this.viewUniforms, this.sky, dt, { facingEast: true, horizonY: 0.5 });
       const day = this.sky.dayFactor;
       this.dayLight.color.copy(this.sky.sunColor);
-      this.dayLight.intensity = damp(this.dayLight.intensity, (0.35 + day * 1.5) * (this.sky.exposureComp ?? 1), 1.6, dt);
-      // The corridor is lit by its own fittings, so it holds a steady
-      // brightness while the sky outside swings three stops.
-      const comp = this.sky.exposureComp ?? 1;
-      const lampUp = lerp(0.55, 1, 1 - day * 0.6) * comp;
-      for (const l of this.coveLights) l.intensity = damp(l.intensity, 5.2 * lampUp, 1.6, dt);
-      this.ambient.intensity = (0.16 + day * 0.14) * comp;
-      this.scene.environmentIntensity = lerp(0.16, 0.34, day) * comp;
-      this.mSconce.emissiveIntensity = 1.4 * comp;
+      // An interior lit by its own fittings looks the same at noon and at
+      // midnight. The exterior's compensation deliberately under-corrects so
+      // lamps glow brighter after dark; borrowed here it made the corridor
+      // more than twice as bright at night as at noon. Correct fully instead.
+      const k = 0.5 / Math.max(this.sky.exposure ?? 0.5, 0.05);
+      // Set directly: exposure is already smoothed, and easing from the
+      // constructor values flashed the corridor bright for a second on entry.
+      this.dayLight.intensity = (0.15 + day * 0.6) * k;
+      for (const l of this.coveLights) l.intensity = 2.6 * k;
+      this.ambient.intensity = 0.2 * k;
+      this.scene.environmentIntensity = 0.22 * k;
+      this.mSconce.emissiveIntensity = 0.7 * k;
+      // The cove strip is unlit material and takes exposure directly.
+      this.mCove.color.set(PALETTE.coveWarm).multiplyScalar(Math.min(1, k * 0.85));
       this.room.update(dt, this.sky);
     }
   }
