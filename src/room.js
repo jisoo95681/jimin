@@ -166,31 +166,49 @@ export class Room {
     base.castShadow = base.receiveShadow = true;
     this.bed.add(base);
 
-    const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.34, 1.8), this.mLinen);
+    const mattress = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.34, 1.78), this.mLinen);
     mattress.position.y = 0.47;
     mattress.castShadow = mattress.receiveShadow = true;
     this.bed.add(mattress);
 
-    const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.86, 0.12, 1.82), this.mLinen);
-    duvet.position.set(0.08, 0.68, 0);
+    // Duvet overhangs the mattress on both sides, with the sheet turned down
+    // at the head — without the overhang the bed reads as stacked blocks.
+    const duvet = new THREE.Mesh(new THREE.BoxGeometry(1.72, 0.15, 1.94), this.mLinen);
+    duvet.position.set(0.14, 0.69, 0);
     duvet.castShadow = true;
     this.bed.add(duvet);
 
-    const runner = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.05, 1.86), this.mBoucle);
-    runner.position.set(0.62, 0.75, 0);
+    const turndown = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.06, 1.94), this.mLinen);
+    turndown.position.set(-0.7, 0.75, 0);
+    this.bed.add(turndown);
+
+    const runner = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.07, 1.98), this.mBoucle);
+    runner.position.set(0.62, 0.77, 0);
+    runner.castShadow = true;
     this.bed.add(runner);
 
+    // Pillows as soft ellipsoids rather than boxes.
+    const pillowGeo = new THREE.SphereGeometry(0.5, 16, 10);
     for (const z of [-0.42, 0.42]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.17, 0.66), this.mLinen);
-      p.position.set(-0.72, 0.78, z);
-      p.rotation.z = -0.22;
+      const p = new THREE.Mesh(pillowGeo, this.mLinen);
+      p.scale.set(0.4, 0.15, 0.33);
+      p.position.set(-0.78, 0.84, z);
+      p.rotation.z = -0.26;
       p.castShadow = true;
       this.bed.add(p);
-      const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.56), this.mBoucle);
-      p2.position.set(-0.5, 0.78, z);
-      p2.rotation.z = -0.1;
+
+      const p2 = new THREE.Mesh(pillowGeo, this.mLinen);
+      p2.scale.set(0.34, 0.13, 0.28);
+      p2.position.set(-0.54, 0.82, z);
+      p2.rotation.z = -0.12;
+      p2.castShadow = true;
       this.bed.add(p2);
     }
+    const cushion = new THREE.Mesh(pillowGeo, this.mBoucle);
+    cushion.scale.set(0.26, 0.12, 0.26);
+    cushion.position.set(-0.36, 0.8, 0);
+    cushion.castShadow = true;
+    this.bed.add(cushion);
 
     const bench = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 1.5), this.mBoucle);
     bench.position.set(1.28, 0.22, 0);
@@ -357,8 +375,8 @@ export class Room {
     this.railCap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 1), this.mBrass);
     this.windowGroup.add(this.railCap);
 
-    this.mBalcony = new THREE.MeshStandardMaterial({ color: 0xbfb8ab, roughness: 0.88 });
-    this.balcony = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 1), this.mBalcony);
+    this.mBalcony = new THREE.MeshStandardMaterial({ color: 0x8e887d, roughness: 0.93 });
+    this.balcony = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.12, 1), this.mBalcony);
     this.windowGroup.add(this.balcony);
 
     this.group.add(this.windowGroup);
@@ -475,12 +493,12 @@ export class Room {
     this.cityLightPlane.position.copy(this.cityPlane.position).setX(this.cityPlane.position.x - 0.1);
     this.cityLightPlane.visible = !room.ocean;
     this.rail.scale.set(1, 1, W - 0.2);
-    this.rail.position.set(2.35, 0.56, 0);
+    this.rail.position.set(1.9, 0.56, 0);
     this.railCap.scale.set(1, 1, W - 0.2);
-    this.railCap.position.set(2.35, 1.11, 0);
+    this.railCap.position.set(1.9, 1.11, 0);
     this.railCap.visible = room.ocean;
     this.balcony.scale.set(1, 1, W - 0.2);
-    this.balcony.position.set(1.25, -0.06, 0);
+    this.balcony.position.set(1.0, -0.06, 0);
     this.balcony.visible = room.ocean;
     this.rail.visible = room.ocean;
 
