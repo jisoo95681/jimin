@@ -34,11 +34,6 @@ writeFileSync(
 );
 
 copyFileSync(join(root, 'styles.css'), join(out, 'styles.css'));
-
-mkdirSync(join(out, 'assets'), { recursive: true });
-for (const f of readdirSync(join(root, 'assets'))) {
-  copyFileSync(join(root, 'assets', f), join(out, 'assets', f));
-}
 for (const f of readdirSync(join(root, 'src'))) {
   copyFileSync(join(root, 'src', f), join(out, 'src', f));
 }

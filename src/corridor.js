@@ -8,14 +8,14 @@
 
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { PALETTE, HOTEL } from './config.js';
+import { PALETTE } from './config.js';
 import { walnut, plaster, chevronCarpet, travertine, numberPlate, seascapeArt } from './textures.js';
 import { Room } from './room.js';
 import { makeSkyView, syncSkyView } from './skyview.js';
 import { Timeline, ease, damp, clamp, lerp, smoothstep } from './anim.js';
 
 const PITCH = 3.6;            // door spacing
-const DOORS = HOTEL.roomsPerSide;   // per side, from config
+const DOORS = 10;             // per side
 const HALF_W = 1.2;           // clear half width of the corridor
 const NICHE_D = 0.22;         // how deep each door sits into the wall
 const WALL_X = HALF_W + NICHE_D;

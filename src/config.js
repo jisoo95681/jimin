@@ -7,7 +7,7 @@ export const BRAND = {
   mark: 'MARÉE',
   markKo: '호텔 마레',
   place: '강릉 · 강문해변',
-  tagline: '해변을 정면으로 마주한 15층, 240실',
+  tagline: '동해를 정면으로 마주한 13층, 260실',
 };
 
 /** Gangmun Beach, Gangneung. The coast faces east: the sun rises from the sea. */
@@ -27,13 +27,8 @@ export const LOCATION = {
  * ------------------------------------------------------------------ */
 
 export const HOTEL = {
-  /* Sized to the hero photograph rather than the other way round. The floor
-   * count is measured from the picture: a row-brightness scan finds 16 balcony
-   * slabs at an even 20 px pitch, which is 15 floors between them. The two
-   * peaks above them are the glass lounge levels, not guest floors. Changing these two numbers carries through the inventory, the facade
-   * and the corridor. */
-  floors: 15,
-  roomsPerSide: 8,
+  floors: 13,
+  roomsPerSide: 10,
   floorHeight: 3.5,
   bayWidth: 7.0,
   podiumHeight: 7.2,
@@ -70,27 +65,6 @@ export const CAMERA = {
    *  water in the foreground and the building looked at very slightly from
    *  below, which is what flatters a long facade. */
   facade: { pos: [240, 17, 0], target: [0, 30, 0] },
-};
-
-/**
- * The exterior is a photograph with the interaction laid over it.
- *
- * `quad` is where the guest floors sit in the picture, in normalised image
- * coordinates, clockwise from the top-left. Read off a labelled grid rendered
- * over the image; the floor and bay counts come from autocorrelating the
- * balcony bands. `zoom` and `center` frame the shot without cutting the file.
- */
-export const EXTERIOR = {
-  mode: 'image',
-  image: {
-    src: 'assets/hero.webp',
-    quad: [[0.3634, 0.2448], [0.5984, 0.2448], [0.6105, 0.6263], [0.3557, 0.6263]],
-    get floors() { return HOTEL.floors; },
-    get bays() { return HOTEL.roomsPerSide; },
-    windowInset: [0.10, 0.22],
-    zoom: 1.5,
-    center: [0.484, 0.43],
-  },
 };
 
 /** Luxury-hotel palette, grounded in the warm-neutral / walnut / brass direction. */

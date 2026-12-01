@@ -11,26 +11,20 @@ import { mulberry32, hashString } from './rng.js';
 
 const KRW = new Intl.NumberFormat('ko-KR');
 
-/**
- * Room grade by floor and aspect, expressed as a fraction of the building's
- * height so it survives a change in floor count.
- */
+/** Room grade by floor and aspect. */
 function grade(floor, ocean) {
-  const top = HOTEL.floors;
-  const t = top <= 1 ? 1 : (floor - 1) / (top - 1);
-
-  if (floor === top) return ocean
-    ? { name: '펜트하우스 스위트', capacity: 5, base: 940_000, size: 96, bed: '킹 1 + 소파베드' }
-    : { name: '코너 스위트', capacity: 4, base: 680_000, size: 72, bed: '킹 1' };
-  if (t >= 0.66) return ocean
-    ? { name: '주니어 스위트 오션', capacity: 4, base: 610_000, size: 62, bed: '킹 1' }
-    : { name: '프리미어 시티', capacity: 3, base: 400_000, size: 48, bed: '퀸 2' };
-  if (t >= 0.33) return ocean
-    ? { name: '프리미어 오션', capacity: 3, base: 480_000, size: 52, bed: '킹 1' }
-    : { name: '디럭스 시티', capacity: 3, base: 330_000, size: 42, bed: '퀸 2' };
+  if (floor === 13) return ocean
+    ? { name: '펜트하우스 스위트', capacity: 5, base: 1_480_000, size: 132, bed: '킹 1 + 소파베드' }
+    : { name: '코너 스위트', capacity: 4, base: 980_000, size: 96, bed: '킹 1' };
+  if (floor >= 11) return ocean
+    ? { name: '주니어 스위트 오션', capacity: 4, base: 820_000, size: 78, bed: '킹 1' }
+    : { name: '프리미어 시티', capacity: 3, base: 520_000, size: 54, bed: '퀸 2' };
+  if (floor >= 7) return ocean
+    ? { name: '프리미어 오션', capacity: 3, base: 620_000, size: 58, bed: '킹 1' }
+    : { name: '디럭스 시티', capacity: 3, base: 420_000, size: 46, bed: '퀸 2' };
   return ocean
-    ? { name: '디럭스 오션', capacity: 3, base: 380_000, size: 40, bed: '킹 1' }
-    : { name: '수페리어 시티', capacity: 2, base: 265_000, size: 34, bed: '퀸 1' };
+    ? { name: '디럭스 오션', capacity: 3, base: 480_000, size: 44, bed: '킹 1' }
+    : { name: '수페리어 시티', capacity: 2, base: 330_000, size: 38, bed: '퀸 1' };
 }
 
 /** Peak-season and weekend multipliers for a given night. */
@@ -84,10 +78,10 @@ export function buildInventory(stay) {
         const roll = rnd();
 
         // Higher floors and ocean rooms sell out first.
-        const scarcity = 0.28 + (floor / HOTEL.floors) * 0.22 + (ocean ? 0.1 : 0) + (mult - 1) * 0.3;
+        const scarcity = 0.30 + (floor / HOTEL.floors) * 0.22 + (ocean ? 0.1 : 0) + (mult - 1) * 0.3;
         const vacant = roll > scarcity;
 
-        const floorPremium = 1 + ((floor - 1) / Math.max(HOTEL.floors - 1, 1)) * 0.32;
+        const floorPremium = 1 + (floor - 1) * 0.026;
         const jitter = 0.96 + rnd() * 0.09;
         const nightly = Math.round((g.base * floorPremium * mult * jitter) / 1000) * 1000;
 
