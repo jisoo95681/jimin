@@ -111,7 +111,7 @@ void main() {
   // The chosen row lifts; everything else settles back a little, which is what
   // makes a white band legible against a white facade.
   vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.9 * uGain), inside);
-  float a = ((1.0 - inside) * 0.26 + inside * 0.13 + line * 0.82) * uOpacity;
+  float a = ((1.0 - inside) * 0.22 + inside * 0.055 + line * 0.8) * uOpacity;
 
   // soften the extreme ends so the overlay does not cut hard against the sky
   float dx = min(vUv2.x, 1.0 - vUv2.x);
@@ -279,9 +279,9 @@ export class Hotel {
     }
 
     // Per-floor balcony slabs, parapets, fins and the cove strip beneath.
-    const slabGeo = new THREE.BoxGeometry(HOTEL.balconyReach, 0.3, HOTEL.coreWidth + 1.4);
+    const slabGeo = new THREE.BoxGeometry(HOTEL.balconyReach + 0.5, 0.3, HOTEL.coreWidth + 1.4);
     const parapetGeo = new THREE.BoxGeometry(0.24, 1.0, HOTEL.coreWidth + 1.4);
-    const finGeo = new THREE.BoxGeometry(HOTEL.balconyReach - 0.1, HOTEL.floorHeight - 0.35, 0.17);
+    const finGeo = new THREE.BoxGeometry(HOTEL.balconyReach + 0.3, HOTEL.floorHeight - 0.35, 0.17);
     const coveGeo = new THREE.BoxGeometry(HOTEL.balconyReach - 0.6, 0.07, HOTEL.coreWidth + 1.0);
 
     const revealGeo = new THREE.BoxGeometry(0.5, 2.45, HOTEL.coreWidth);
@@ -301,9 +301,9 @@ export class Hotel {
     let fi = 0;
     for (let f = 1; f <= HOTEL.floors; f++) {
       const y = HOTEL.floorY(f);
-      m.makeTranslation(FRONT - 0.2, y + 1.62, 0);
+      m.makeTranslation(FRONT - 0.35, y + 1.62, 0);
       reveals.setMatrixAt(f - 1, m);
-      m.makeTranslation(FRONT + HOTEL.balconyReach / 2, y + 0.15, 0);
+      m.makeTranslation(FRONT + HOTEL.balconyReach / 2 - 0.25, y + 0.15, 0);
       slabs.setMatrixAt(f - 1, m);
       m.makeTranslation(FRONT + HOTEL.balconyReach - 0.12, y + 0.8, 0);
       parapets.setMatrixAt(f - 1, m);
@@ -311,7 +311,7 @@ export class Hotel {
       coves.setMatrixAt(f - 1, m);
       for (let k = 0; k <= HOTEL.roomsPerSide; k++) {
         const z = -CORE_HALF + k * HOTEL.bayWidth;
-        m.makeTranslation(FRONT + HOTEL.balconyReach / 2, y + HOTEL.floorHeight / 2, z);
+        m.makeTranslation(FRONT + HOTEL.balconyReach / 2 - 0.15, y + HOTEL.floorHeight / 2, z);
         fins.setMatrixAt(fi++, m);
       }
     }
@@ -367,7 +367,7 @@ export class Hotel {
     for (let f = 1; f <= HOTEL.floors; f++) {
       for (let bay = 0; bay < HOTEL.roomsPerSide; bay++) {
         const z = -CORE_HALF + (bay + 0.5) * HOTEL.bayWidth;
-        m.makeTranslation(FRONT + 0.06, HOTEL.floorY(f) + 1.62, z);
+        m.makeTranslation(FRONT + 0.1, HOTEL.floorY(f) + 1.62, z);
         this.windows.setMatrixAt(i, m);
         this.windowIndex.set(f * 100 + bay + 1, i);
         i++;

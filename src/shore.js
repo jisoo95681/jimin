@@ -8,7 +8,62 @@ import { SHORE, PALETTE } from './config.js';
 import { sand as sandTexture } from './textures.js';
 import { mulberry32 } from './rng.js';
 
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const smoothstep01 = (v) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
+
 const rnd = mulberry32(20261201);
+
+
+/* ------------------------------------------------------------------ *
+ * Terrain noise
+ *
+ * Cones read as cones however they are dressed. Ridged multifractal noise
+ * gives the sharp crestlines and branching spurs that make a range look like
+ * a range, and costs one displaced grid.
+ * ------------------------------------------------------------------ */
+
+function perlin2(seed) {
+  const P = 256;
+  const perm = new Uint8Array(P * 2);
+  const rand = mulberry32(seed);
+  for (let i = 0; i < P; i++) perm[i] = i;
+  for (let i = P - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const t = perm[i]; perm[i] = perm[j]; perm[j] = t;
+  }
+  for (let i = 0; i < P; i++) perm[i + P] = perm[i];
+  const fade = (t) => t * t * t * (t * (t * 6 - 15) + 10);
+  const lerp2 = (a, b, t) => a + (b - a) * t;
+  const grad = (h, x, y) => ((h & 1) ? x : -x) + ((h & 2) ? y : -y);
+  return (x, y) => {
+    const xi = Math.floor(x) & 255, yi = Math.floor(y) & 255;
+    const xf = x - Math.floor(x), yf = y - Math.floor(y);
+    const u = fade(xf), v = fade(yf);
+    const aa = perm[perm[xi] + yi], ab = perm[perm[xi] + yi + 1];
+    const ba = perm[perm[xi + 1] + yi], bb = perm[perm[xi + 1] + yi + 1];
+    return lerp2(
+      lerp2(grad(aa, xf, yf), grad(ba, xf - 1, yf), u),
+      lerp2(grad(ab, xf, yf - 1), grad(bb, xf - 1, yf - 1), u),
+      v
+    );
+  };
+}
+
+/** Ridged multifractal in 0..1: creases where the noise crosses zero. */
+function ridged(noise, x, y, octaves = 6, lacunarity = 2.09, gain = 0.52) {
+  let sum = 0, amp = 0.5, freq = 1, prev = 1, norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    let n = 1 - Math.abs(noise(x * freq, y * freq));
+    n *= n;
+    n *= prev;
+    prev = 0.35 + n * 0.65;
+    sum += n * amp;
+    norm += amp;
+    freq *= lacunarity;
+    amp *= gain;
+  }
+  return sum / norm;
+}
 
 /** Beach cross-section: world x -> ground height. */
 function beachHeight(x) {
@@ -211,35 +266,61 @@ export class Shore {
   }
 
   _buildRidge() {
-    // The Taebaek range inland. The sun goes down behind it, and distance plus
-    // fog is what makes it read as a ridge rather than a row of cones.
+    // Two ranges of real terrain inland. The sun sets behind them.
     this.ridgeMaterials = [];
-    const layers = [
-      { dist: -1700, count: 15, h: [150, 260], w: [420, 680], color: 0x3c4742, step: 640 },
-      { dist: -3600, count: 13, h: [240, 400], w: [700, 1100], color: 0x47555a, step: 1180 },
-      { dist: -6600, count: 11, h: [330, 560], w: [1100, 1700], color: 0x55646c, step: 2000 },
+    const ranges = [
+      { x0: -420, depth: 4200, width: 11000, sx: 150, sz: 240, maxH: 520, seed: 1201, scale: 0.00052, rise: 1500 },
+      { x0: -4200, depth: 7000, width: 20000, sx: 110, sz: 170, maxH: 1050, seed: 7742, scale: 0.00027, rise: 2600 },
     ];
-    for (const layer of layers) {
-      const mat = new THREE.MeshStandardMaterial({
-        color: layer.color, roughness: 1, flatShading: true,
-      });
-      this.ridgeMaterials.push({ mat, base: new THREE.Color(layer.color) });
-      const geo = [];
-      for (let i = -Math.floor(layer.count / 2); i <= Math.floor(layer.count / 2); i++) {
-        const h = layer.h[0] + rnd() * (layer.h[1] - layer.h[0]);
-        const w = layer.w[0] + rnd() * (layer.w[1] - layer.w[0]);
-        // Shallow, wide cones with the tip cut off read as ridgelines, not pyramids.
-        const cone = new THREE.Mesh(new THREE.ConeGeometry(w, h, 9, 1), mat);
-        cone.position.set(
-          layer.dist + (rnd() - 0.5) * layer.step * 0.8,
-          h / 2 - h * 0.46,
-          i * layer.step + (rnd() - 0.5) * layer.step * 0.5
-        );
-        cone.rotation.y = rnd() * 3;
-        cone.scale.set(1, 1, 0.55 + rnd() * 0.4);
-        geo.push(cone);
+
+    for (const cfg of ranges) {
+      const noise = perlin2(cfg.seed);
+      const warp = perlin2(cfg.seed + 31);
+      const geo = new THREE.PlaneGeometry(cfg.depth, cfg.width, cfg.sx, cfg.sz);
+      geo.rotateX(-Math.PI / 2);
+      const pos = geo.attributes.position;
+      const colors = new Float32Array(pos.count * 3);
+
+      const forest = new THREE.Color(0x24301f);
+      const upland = new THREE.Color(0x3b4536);
+      const rock = new THREE.Color(0x6d6a62);
+
+      for (let i = 0; i < pos.count; i++) {
+        const lx = pos.getX(i) + cfg.x0 - cfg.depth / 2;  // world x (negative, inland)
+        const lz = pos.getZ(i);
+
+        // Domain warp keeps the crestlines from running in straight lines.
+        const wx = warp(lx * cfg.scale * 0.5, lz * cfg.scale * 0.5) * 240;
+        const wz = warp(lz * cfg.scale * 0.5 + 9.1, lx * cfg.scale * 0.5) * 240;
+
+        let h = ridged(noise, (lx + wx) * cfg.scale, (lz + wz) * cfg.scale);
+        // Lift it away from the coast rather than dropping a wall on the beach.
+        const inland = smoothstep01((cfg.x0 - lx) / cfg.rise);
+        // A slow envelope so the range has high massifs and low saddles.
+        const envelope = 0.45 + 0.55 * (noise(lx * cfg.scale * 0.22, lz * cfg.scale * 0.22) * 0.5 + 0.5);
+        h = Math.pow(h, 1.5) * cfg.maxH * inland * envelope;
+
+        pos.setX(i, lx);
+        pos.setY(i, h - 30);
+
+        // Colour by height, with the treeline a little ragged.
+        const jitter = noise(lx * 0.004, lz * 0.004) * 70;
+        const t = clamp01((h + jitter - cfg.maxH * 0.22) / (cfg.maxH * 0.55));
+        const col = forest.clone().lerp(upland, smoothstep01(t * 1.6)).lerp(rock, smoothstep01((t - 0.55) * 2.2));
+        colors[i * 3] = col.r; colors[i * 3 + 1] = col.g; colors[i * 3 + 2] = col.b;
       }
-      for (const c of geo) this.group.add(c);
+
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.computeVertexNormals();
+
+      const mat = new THREE.MeshStandardMaterial({
+        vertexColors: true, roughness: 0.97, metalness: 0,
+      });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.z = 0;
+      mesh.receiveShadow = false;
+      this.group.add(mesh);
+      this.ridgeMaterials.push({ mat, base: new THREE.Color(0xffffff) });
     }
   }
 

@@ -317,8 +317,11 @@ button { font: inherit; color: inherit; }
   transition: border-color 0.25s ease, color 0.25s ease;
 }
 .cal-top button:hover { border-color: var(--brass); color: var(--brass); }
-.cal-grid { display: grid; gap: 0.1rem; }
-.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.1rem; }
+.cal-grid { display: grid; gap: 0; }
+/* No gap between day cells: the selected range has to read as one unbroken
+   band however many nights it covers. */
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0; }
+.cal-head { margin-bottom: 0.15rem; }
 .cal-head span {
   text-align: center;
   font-size: 0.6rem;
@@ -335,17 +338,44 @@ button { font: inherit; color: inherit; }
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   color: var(--ink-soft);
-  transition: background 0.18s ease, color 0.18s ease;
+  position: relative;
+  isolation: isolate;
+  transition: color 0.18s ease;
 }
-.cal-day:hover:not(:disabled) { background: rgba(244, 241, 234, 0.1); color: var(--ink); }
+/* The connecting band. On the first night it fills the right half of the cell,
+   on the last night the left half, and the whole cell in between — so the run
+   joins up across any number of days. */
+.cal-day::before {
+  content: "";
+  position: absolute;
+  inset: 3px 0;
+  z-index: -2;
+}
+.cal-day.between::before { background: rgba(201, 171, 114, 0.17); }
+.cal-day.start::before {
+  background: linear-gradient(to right, transparent 50%, rgba(201, 171, 114, 0.17) 50%);
+}
+.cal-day.end::before {
+  background: linear-gradient(to left, transparent 50%, rgba(201, 171, 114, 0.17) 50%);
+}
+.cal-day.start.end::before { background: none; }
+/* The day marker itself. */
+.cal-day::after {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  z-index: -1;
+  transition: background 0.18s ease;
+}
+.cal-day:hover:not(:disabled)::after { background: rgba(244, 241, 234, 0.12); }
+.cal-day:hover:not(:disabled) { color: var(--ink); }
 .cal-day:disabled { opacity: 0.18; cursor: default; }
 .cal-day.sun { color: rgba(214, 142, 128, 0.78); }
-.cal-day.between { background: rgba(201, 171, 114, 0.14); color: var(--ink); }
-.cal-day.start, .cal-day.end {
-  background: var(--brass);
-  color: #15120c;
-  font-weight: 500;
-}
+.cal-day.between { color: var(--ink); }
+.cal-day.start, .cal-day.end { color: #15120c; font-weight: 500; }
+.cal-day.start::after, .cal-day.end::after { background: var(--brass); }
+.cal-day.start:hover::after, .cal-day.end:hover::after { background: var(--brass); }
 
 /* ───────────────────────── hud ───────────────────────── */
 

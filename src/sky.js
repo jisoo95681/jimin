@@ -396,13 +396,17 @@ export class Atmosphere {
     this.envRT = null;
 
     // 8x8 probe used to read the true horizon radiance for fog and sea tint.
-    this.probeRT = new THREE.WebGLRenderTarget(8, 8, {
-      type: THREE.HalfFloatType,
-      format: THREE.RGBAFormat,
-      depthBuffer: false,
+    // Two targets so both directions can be read back at once without one
+    // overwriting the other while its read is still in flight.
+    const rt = () => new THREE.WebGLRenderTarget(8, 8, {
+      type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false,
     });
+    this.probeRT = [rt(), rt()];
     this.probeCam = new THREE.PerspectiveCamera(40, 1, 1, SKY_RADIUS * 2);
-    this.probeBuf = new Uint16Array(8 * 8 * 4);
+    this.probeBuf = [new Uint16Array(8 * 8 * 4), new Uint16Array(8 * 8 * 4)];
+    this._probing = false;
+    this.targetHorizon = new THREE.Color(0x9fb6c6);
+    this.targetZenith = new THREE.Color(0x4f7fb5);
   }
 
   /* ---------------- per-frame ---------------- */
@@ -575,8 +579,12 @@ export class Atmosphere {
 
   _updateEnv(dt, camera, st) {
     this._envAccum += dt;
-    const moved = Math.abs(st.sunAltitudeDeg - this._lastEnvAlt) > 0.2;
-    if (!this.envRT || (this._envAccum > 1.6 && moved) || this._envAccum > 12) {
+    this._probeAccum = (this._probeAccum || 0) + dt;
+
+    // Baking the environment map is the single most expensive thing here, and
+    // the sun barely moves, so it runs rarely.
+    const moved = Math.abs(st.sunAltitudeDeg - this._lastEnvAlt) > 0.4;
+    if (!this.envRT || (this._envAccum > 4 && moved) || this._envAccum > 30) {
       this._envAccum = 0;
       this._lastEnvAlt = st.sunAltitudeDeg;
       const prev = this.envRT;
@@ -584,42 +592,46 @@ export class Atmosphere {
       if (prev) prev.dispose();
       this.scene.environment = this.envRT.texture;
       this.onEnvironment?.(this.envRT.texture);
+    }
+
+    if (this._probeAccum > 1.5 && !this._probing) {
+      this._probeAccum = 0;
       this._probeHorizon(camera, st);
     }
+
+    // Every frame, ease towards whatever the probe last measured. Reading the
+    // values straight through made the light and the water step once a second.
+    const lambda = this._probeSeen ? 1.6 : 60;
+    st.horizonRadiance.lerp(this.targetHorizon, 1 - Math.exp(-lambda * dt));
+    st.zenithRadiance.lerp(this.targetZenith, 1 - Math.exp(-lambda * dt));
+
+    const key = Math.max(
+      0.5 * luminance(st.horizonRadiance) + 0.5 * luminance(st.zenithRadiance),
+      1e-5
+    );
+    st.exposure = clamp(EXPOSURE_K / Math.pow(key, 0.75), 0.3, 6);
+    st.exposureComp = Math.pow(0.5 / st.exposure, 0.75);
+
+    st.horizonColor.copy(st.horizonRadiance);
+    toDisplay(st.horizonColor, st.exposure);
+    st.zenithColor.copy(st.zenithRadiance);
+    toDisplay(st.zenithColor, st.exposure);
+
+    this.onHorizon?.(st);
   }
 
   /**
-   * Read the true sky radiance in two directions and set exposure from it.
-   *
-   * Preetham's sky is physically scaled: by civil twilight it is some two
-   * orders of magnitude dimmer than noon, so a fixed exposure renders sunset
-   * as near black. Measuring the sky and opening up is what an eye does, and
-   * it is the only way the hour-to-hour colour actually shows.
+   * Measure the sky in two directions. The read back is asynchronous: pulling
+   * pixels synchronously stalls the GPU, which showed up as the waves and the
+   * light hitching about once a second.
    */
   _probeHorizon(camera, st) {
     const r = this.renderer;
     const prevTarget = r.getRenderTarget();
-    const n = 8 * 8;
 
-    const read = () => {
-      r.setRenderTarget(this.probeRT);
-      r.render(this.envScene, this.probeCam);
-      r.readRenderTargetPixels(this.probeRT, 0, 0, 8, 8, this.probeBuf);
-      r.setRenderTarget(prevTarget);
-      let a = 0, b = 0, c = 0;
-      for (let i = 0; i < n; i++) {
-        a += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4]);
-        b += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 1]);
-        c += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 2]);
-      }
-      return new THREE.Color(a / n, b / n, c / n);
-    };
-
-    // Look at the horizon the way the camera is looking, so fog matches the
-    // sky it sits in front of — at sunset that is the bright western sky.
+    // Look where the camera looks, so fog matches the sky it sits in front of.
     const fwd = new THREE.Vector3();
     if (camera) camera.getWorldDirection(fwd);
-    if (fwd.lengthSq() < 1e-6) fwd.set(1, 0, 0);
     fwd.y = 0;
     if (fwd.lengthSq() < 1e-6) fwd.set(1, 0, 0);
     fwd.normalize();
@@ -627,37 +639,50 @@ export class Atmosphere {
     this.probeCam.position.set(0, 2, 0);
     this.probeCam.lookAt(fwd.x * 1000, 10, fwd.z * 1000);
     this.probeCam.updateMatrixWorld();
-    const horizon = read();
+    r.setRenderTarget(this.probeRT[0]);
+    r.render(this.envScene, this.probeCam);
 
     this.probeCam.lookAt(0, 1000, 0);
     this.probeCam.updateMatrixWorld();
-    const zenith = read();
+    r.setRenderTarget(this.probeRT[1]);
+    r.render(this.envScene, this.probeCam);
+    r.setRenderTarget(prevTarget);
 
-    // Below the horizon the dome contributes almost nothing; floor both with
-    // the night colours so nothing collapses to pure black.
-    horizon.lerp(new THREE.Color(0x101e33), st.nightFactor * 0.9);
-    zenith.lerp(new THREE.Color(0x060b18), st.nightFactor * 0.92);
-    st.horizonRadiance.copy(horizon);
-    st.zenithRadiance.copy(zenith);
+    const night = st.nightFactor;
+    this._probing = true;
+    const read = (i) => {
+      if (r.readRenderTargetPixelsAsync) {
+        return r.readRenderTargetPixelsAsync(this.probeRT[i], 0, 0, 8, 8, this.probeBuf[i]);
+      }
+      r.readRenderTargetPixels(this.probeRT[i], 0, 0, 8, 8, this.probeBuf[i]);
+      return Promise.resolve();
+    };
 
-    const key = Math.max(0.5 * luminance(horizon) + 0.5 * luminance(zenith), 1e-5);
-    st.exposure = clamp(EXPOSURE_K / Math.pow(key, 0.75), 0.3, 6);
-    // Everything that is not sky keeps a steady screen brightness, so opening
-    // up for a dim sky does not blow out the lamps.
-    st.exposureComp = Math.pow(0.5 / st.exposure, 0.75);
-
-    st.horizonColor.copy(horizon);
-    toDisplay(st.horizonColor, st.exposure);
-    st.zenithColor.copy(zenith);
-    toDisplay(st.zenithColor, st.exposure);
-
-    this.onHorizon?.(st);
+    Promise.all([read(0), read(1)])
+      .then(() => {
+        const avg = (buf) => {
+          let a = 0, b = 0, c = 0;
+          for (let i = 0; i < 64; i++) {
+            a += THREE.DataUtils.fromHalfFloat(buf[i * 4]);
+            b += THREE.DataUtils.fromHalfFloat(buf[i * 4 + 1]);
+            c += THREE.DataUtils.fromHalfFloat(buf[i * 4 + 2]);
+          }
+          return new THREE.Color(a / 64, b / 64, c / 64);
+        };
+        // Below the horizon the dome gives almost nothing; floor both with the
+        // night colours so neither collapses to pure black.
+        this.targetHorizon.copy(avg(this.probeBuf[0])).lerp(new THREE.Color(0x101e33), night * 0.9);
+        this.targetZenith.copy(avg(this.probeBuf[1])).lerp(new THREE.Color(0x060b18), night * 0.92);
+        this._probeSeen = true;
+      })
+      .catch(() => {})
+      .finally(() => { this._probing = false; });
   }
 
   dispose() {
     this.envRT?.dispose();
     this.pmrem?.dispose();
-    this.probeRT?.dispose();
+    this.probeRT?.forEach((rt) => rt.dispose());
   }
 }
 

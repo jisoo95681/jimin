@@ -53,7 +53,10 @@ export const SHORE = {
 
 export const CAMERA = {
   fov: 26,
-  near: 0.1,
+  /* With far at 60 km, a near plane of 0.1 leaves only centimetres of depth
+   * precision out at the hotel, which is what made the facade shimmer. The
+   * world camera never gets within a metre of anything. */
+  near: 1.2,
   far: 60000,
   /** Opening: high over open water, looking out to sea. The coast runs off to
    *  the left with the hotel a small white mass near the horizon. */

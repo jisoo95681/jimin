@@ -158,11 +158,8 @@ export class Ocean {
       metalness: 0.0,
       envMapIntensity: 1.25,
     });
-    if (!withWaves) {
-      mat.polygonOffset = true;
-      mat.polygonOffsetFactor = 2;
-      mat.polygonOffsetUnits = 4;
-    }
+    // The far plane sits a little below the wave patch instead of fighting it
+    // for the same depth: at 1.7 km the step is well under a pixel.
     if (!withWaves) {
       mat.customProgramCacheKey = () => 'ocean-far';
       return mat;
@@ -223,6 +220,9 @@ export class Ocean {
           #include <roughnessmap_fragment>
           roughnessFactor = mix(roughnessFactor, 0.78, gFoam);
           roughnessFactor = mix(roughnessFactor, 0.14, vShoreT * 0.35);
+          // Roughen with distance: once a wave is smaller than a pixel a
+          // mirror surface turns into a field of flashing specks.
+          roughnessFactor = mix(roughnessFactor, 0.3, smoothstep(140.0, 1400.0, length(vViewPosition)));
           `
         )
         .replace(
@@ -230,7 +230,7 @@ export class Ocean {
           /* glsl */ `
           {
             vec3 wn = normalize(vWorldNormal);
-            float atten = 1.0 - smoothstep(90.0, 900.0, length(vViewPosition));
+            float atten = 1.0 - smoothstep(60.0, 620.0, length(vViewPosition));
             float e = 0.65;
             float h0 = ripples(vWorldXZ, uTime);
             float hx = ripples(vWorldXZ + vec2(e, 0.0), uTime);
@@ -278,7 +278,7 @@ export class Ocean {
     const cz = Math.round(camera.position.z / SPACING) * SPACING;
     this.near.position.set(cx, 0, cz);
     u.uCenter.value.set(cx, cz);
-    this.far.position.set(cx, 0, cz);
+    this.far.position.set(cx, -0.65, cz);
   }
 
   setEnvironment(tex) {
