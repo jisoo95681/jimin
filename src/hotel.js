@@ -110,7 +110,7 @@ void main() {
 
   // The chosen row lifts; everything else settles back a little, which is what
   // makes a white band legible against a white facade.
-  vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.9 * uGain), inside);
+  vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.5 * uGain), inside);
   float a = ((1.0 - inside) * 0.22 + inside * 0.055 + line * 0.8) * uOpacity;
 
   // soften the extreme ends so the overlay does not cut hard against the sky
@@ -178,7 +178,7 @@ export class Hotel {
       color: 0xd6d1c7, roughness: 0.8, metalness: 0,
     });
     this.mLobbyGlass = new THREE.MeshStandardMaterial({
-      color: 0x24323d, roughness: 0.07, metalness: 0.12, envMapIntensity: 1.5,
+      color: 0x17222b, roughness: 0.05, metalness: 0.15, envMapIntensity: 1.9,
       emissive: new THREE.Color(PALETTE.lampWarm), emissiveIntensity: 0.25,
     });
     this.mCove = new THREE.MeshBasicMaterial({

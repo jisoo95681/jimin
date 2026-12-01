@@ -115,7 +115,7 @@ class App {
       })
     );
     this.renderPass = new RenderPass(this.world, this.camera);
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.34, 0.5, 1.0);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.38, 0.55, 1.0);
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
@@ -357,6 +357,12 @@ class App {
     this.renderer.toneMappingExposure = damp(
       this.renderer.toneMappingExposure, sky.exposure, 1.4, dt
     );
+
+    // Bloom reads the HDR buffer, which is pre-exposure, while exposure moves
+    // by more than three stops across the day. A fixed threshold therefore
+    // blooms the midday sky and halos the building. Track exposure so the
+    // threshold means the same thing on screen at any hour.
+    this.bloom.threshold = 0.95 / Math.max(sky.exposure, 0.05);
 
     this.ocean.update(dt, this.camera, sky);
     this.shore.update(dt, sky);

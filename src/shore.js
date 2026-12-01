@@ -331,7 +331,7 @@ export class Shore {
     const deepNight = (this._deep ||= new THREE.Color(0x14181f));
     const ridgeNight = (this._ridgeNight ||= new THREE.Color(0x0d1219));
     this.sandMaterial.color.copy(warm).lerp(night, sky.nightFactor * 0.82);
-    this.sandMaterial.color.multiplyScalar(0.94);
+    this.sandMaterial.color.multiplyScalar(0.82);
     this.inlandMaterial.color.set(0x56594a).lerp(deepNight, sky.nightFactor * 0.85);
     this.pineMaterial.color.set(0x2f4432).lerp(new THREE.Color(0x101820), sky.nightFactor * 0.82);
     this.headlandMaterial.color.set(0x5a5b52).lerp(new THREE.Color(0x14171c), sky.nightFactor * 0.85);
