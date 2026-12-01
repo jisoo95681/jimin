@@ -125,7 +125,7 @@ export class Ocean {
       uWave3: { value: new THREE.Vector4(WAVES[3][0], WAVES[3][1], WAVES[3][2], WAVES[3][3]) },
       uWaveB0: { value: new THREE.Vector4(WAVES[0][4], WAVES[0][5], WAVES[1][4], WAVES[1][5]) },
       uWaveB1: { value: new THREE.Vector4(WAVES[2][4], WAVES[2][5], WAVES[3][4], WAVES[3][5]) },
-      uRipple: { value: 0.34 },
+      uRipple: { value: 0.26 },
       uShoreX: { value: SHORE.waterline },
       uShoreTint: { value: new THREE.Color(SEA.shallow) },
       uFoamTint: { value: new THREE.Color(0xe8f0f2) },
@@ -154,7 +154,7 @@ export class Ocean {
   _makeMaterial(withWaves) {
     const mat = new THREE.MeshStandardMaterial({
       color: new THREE.Color(SEA.deep),
-      roughness: 0.055,
+      roughness: 0.085,
       metalness: 0.0,
       envMapIntensity: 0.92,
     });
@@ -222,7 +222,7 @@ export class Ocean {
           roughnessFactor = mix(roughnessFactor, 0.14, vShoreT * 0.35);
           // Roughen with distance: once a wave is smaller than a pixel a
           // mirror surface turns into a field of flashing specks.
-          roughnessFactor = mix(roughnessFactor, 0.3, smoothstep(140.0, 1400.0, length(vViewPosition)));
+          roughnessFactor = mix(roughnessFactor, 0.32, smoothstep(60.0, 900.0, length(vViewPosition)));
           `
         )
         .replace(

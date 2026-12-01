@@ -210,7 +210,7 @@ export class Hotel {
     this.group.add(glass);
 
     const mulMat = new THREE.MeshStandardMaterial({
-      color: 0xcfcabf, roughness: 0.5, metalness: 0.2,
+      color: 0x6e6a62, roughness: 0.55, metalness: 0.25,
     });
     const bays = Math.round((width - 6) / 5.4);
     const mulGeo = new THREE.BoxGeometry(0.5, glassH, 0.2);
