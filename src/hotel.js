@@ -76,8 +76,8 @@ void main() {
   float flicker = 0.93 + 0.07 * sin(uTime * 0.6 + vSeed * 31.0);
   float depth = smoothstep(0.02, 0.5, vUv2.y) * (1.0 - smoothstep(0.72, 1.0, vUv2.y) * 0.45);
   float warmth = vLit * flicker * depth;
-  float visibility = mix(0.55, 1.0, uNight);
-  vec3 lit = uWarm * warmth * visibility * 1.6 * uComp;
+  float visibility = mix(0.35, 0.8, uNight);
+  vec3 lit = uWarm * warmth * visibility * 0.85 * uComp;
 
   gl_FragColor = vec4(glass * (1.0 - vLit * uNight * 0.55) + lit, 1.0);
 }
@@ -106,12 +106,12 @@ varying vec2 vUv2;
 void main() {
   float d = abs(vUv2.y - uCenter);
   float inside = 1.0 - smoothstep(uHalf - 0.0012, uHalf + 0.0012, d);
-  float line = (1.0 - smoothstep(uHalf - uBorder, uHalf - uBorder * 0.25, d)) * inside;
+  float line = smoothstep(uHalf - uBorder, uHalf - uBorder * 0.2, d) * inside;
 
   // The chosen row lifts; everything else settles back a little, which is what
   // makes a white band legible against a white facade.
   vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.5 * uGain), inside);
-  float a = ((1.0 - inside) * 0.22 + inside * 0.055 + line * 0.8) * uOpacity;
+  float a = ((1.0 - inside) * 0.05 + inside * 0.025 + line * 0.42) * uOpacity;
 
   // soften the extreme ends so the overlay does not cut hard against the sky
   float dx = min(vUv2.x, 1.0 - vUv2.x);
@@ -471,7 +471,7 @@ export class Hotel {
       uOpacity: { value: 0 },
       uCenter: { value: 0.5 },
       uHalf: { value: 0.5 / HOTEL.floors },
-      uBorder: { value: 0.0115 },
+      uBorder: { value: 0.0055 },
       uGain: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
@@ -591,7 +591,7 @@ export class Hotel {
     const night = sky.nightFactor;
     const comp = sky.exposureComp;
     this.mCove.opacity = Math.min(1, night * 0.85 * comp * 4.2);
-    this.mLobbyGlass.emissiveIntensity = (0.15 + night * 0.55) * comp;
+    this.mLobbyGlass.emissiveIntensity = (0.06 + night * 0.2) * comp;
     this.signMat.color.setHex(0x6b6256).lerp(new THREE.Color(0xffe6bd), night);
     this.signMat.opacity = lerp(0.9, 1.0, night);
     this.wingWindowMaterial.emissive = this.wingWindowMaterial.emissive || new THREE.Color();

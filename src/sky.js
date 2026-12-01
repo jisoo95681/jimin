@@ -583,7 +583,7 @@ export class Atmosphere {
 
   _updateEnv(dt, camera, st) {
     this._envAccum += dt;
-    this._probeAccum = (this._probeAccum || 0) + dt;
+    this._probeAccum = (this._probeAccum ?? 99) + dt;
 
     // Baking the environment map is the single most expensive thing here, and
     // the sun barely moves, so it runs rarely.
@@ -654,32 +654,59 @@ export class Atmosphere {
 
     const night = st.nightFactor;
     this._probing = true;
-    const read = (i) => {
-      if (r.readRenderTargetPixelsAsync) {
-        return r.readRenderTargetPixelsAsync(this.probeRT[i], 0, 0, 8, 8, this.probeBuf[i]);
+
+    const commit = () => {
+      const avg = (buf) => {
+        let a = 0, b = 0, c = 0;
+        for (let i = 0; i < 64; i++) {
+          a += THREE.DataUtils.fromHalfFloat(buf[i * 4]);
+          b += THREE.DataUtils.fromHalfFloat(buf[i * 4 + 1]);
+          c += THREE.DataUtils.fromHalfFloat(buf[i * 4 + 2]);
+        }
+        return new THREE.Color(a / 64, b / 64, c / 64);
+      };
+      // Below the horizon the dome gives almost nothing; floor both with the
+      // night colours so neither collapses to pure black.
+      this.targetHorizon.copy(avg(this.probeBuf[0])).lerp(new THREE.Color(0x101e33), night * 0.9);
+      this.targetZenith.copy(avg(this.probeBuf[1])).lerp(new THREE.Color(0x060b18), night * 0.92);
+      // The first reading replaces the placeholder outright; easing from a
+      // daytime default would open the scene on the wrong exposure.
+      if (!this._probeSeen) {
+        st.horizonRadiance.copy(this.targetHorizon);
+        st.zenithRadiance.copy(this.targetZenith);
       }
-      r.readRenderTargetPixels(this.probeRT[i], 0, 0, 8, 8, this.probeBuf[i]);
-      return Promise.resolve();
+      this._probeSeen = true;
     };
 
-    Promise.all([read(0), read(1)])
-      .then(() => {
-        const avg = (buf) => {
-          let a = 0, b = 0, c = 0;
-          for (let i = 0; i < 64; i++) {
-            a += THREE.DataUtils.fromHalfFloat(buf[i * 4]);
-            b += THREE.DataUtils.fromHalfFloat(buf[i * 4 + 1]);
-            c += THREE.DataUtils.fromHalfFloat(buf[i * 4 + 2]);
-          }
-          return new THREE.Color(a / 64, b / 64, c / 64);
-        };
-        // Below the horizon the dome gives almost nothing; floor both with the
-        // night colours so neither collapses to pure black.
-        this.targetHorizon.copy(avg(this.probeBuf[0])).lerp(new THREE.Color(0x101e33), night * 0.9);
-        this.targetZenith.copy(avg(this.probeBuf[1])).lerp(new THREE.Color(0x060b18), night * 0.92);
-        this._probeSeen = true;
+    const readSync = () => {
+      r.readRenderTargetPixels(this.probeRT[0], 0, 0, 8, 8, this.probeBuf[0]);
+      r.readRenderTargetPixels(this.probeRT[1], 0, 0, 8, 8, this.probeBuf[1]);
+      commit();
+    };
+
+    // Async where the platform supports it for half-float targets; where it
+    // does not, the promise rejects and the probe silently never updated —
+    // which left night exposed like day. Fall back to a synchronous read,
+    // which on an 8x8 target is a negligible stall.
+    if (this._syncProbe || !r.readRenderTargetPixelsAsync) {
+      try { readSync(); } catch (e) { /* keep last values */ }
+      this._probing = false;
+      return;
+    }
+
+    Promise.all([
+      r.readRenderTargetPixelsAsync(this.probeRT[0], 0, 0, 8, 8, this.probeBuf[0]),
+      r.readRenderTargetPixelsAsync(this.probeRT[1], 0, 0, 8, 8, this.probeBuf[1]),
+    ])
+      .then(commit)
+      .catch(() => {
+        this._syncProbe = true;
+        try {
+          // The targets may have been reused since; re-render before reading.
+          this._probing = false;
+          this._probeHorizon(camera, st);
+        } catch (e) { /* keep last values */ }
       })
-      .catch(() => {})
       .finally(() => { this._probing = false; });
   }
 
