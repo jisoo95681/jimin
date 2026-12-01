@@ -28,6 +28,12 @@ const SUN_RAMP = [
   { alt: 80, color: 0xfffaf2, intensity: 4.3 },
 ];
 
+/* Exposure target. Calibrated so a clear noon sky lands near 0.5, which is
+ * where the hand-authored light rig was built. */
+const EXPOSURE_K = 0.58;
+
+const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
 /** ACES filmic curve, matching the renderer, so tints land in 0..1. */
 function acesChannel(x) {
   const a = 2.51, b = 0.03, c = 2.43, d = 0.59, e = 0.14;
@@ -158,10 +164,13 @@ export class Atmosphere {
       sunIntensity: 3,
       /** Raw linear radiance at the horizon — the right value for fog. */
       horizonRadiance: new THREE.Color(0x9fb6c6),
+      zenithRadiance: new THREE.Color(0x4f7fb5),
       /** The same light after exposure and tone mapping, for tinting surfaces. */
       horizonColor: new THREE.Color(0x9fb6c6),
       zenithColor: new THREE.Color(0x4f7fb5),
-      exposure: 0.52,
+      exposure: 0.5,
+      /** Keeps lamps and lit windows steady on screen as exposure moves. */
+      exposureComp: 1,
       snowfall: 0,
       kst: kstParts(new Date()),
     };
@@ -408,8 +417,8 @@ export class Atmosphere {
     this._updateStars(dt, st);
     this._updateClouds(dt, st);
     this._updateSnow(dt, st, camera);
-    this._updateLights(st);
     this._updateEnv(dt, camera, st);
+    this._updateLights(st);
 
     return st;
   }
@@ -440,7 +449,6 @@ export class Atmosphere {
     eu.mieDirectionalG.value = u.mieDirectionalG.value;
     eu.sunPosition.value.copy(u.sunPosition.value);
 
-    st.exposure = lerp(0.3, 0.5, st.dayFactor) * lerp(1, 0.78, twilight);
   }
 
   _updateNight(st) {
@@ -537,7 +545,7 @@ export class Atmosphere {
     st.sunIntensity = intensity;
 
     this.sun.color.copy(color);
-    this.sun.intensity = intensity;
+    this.sun.intensity = intensity * st.exposureComp;
     this.sun.position.copy(st.sunDir).multiplyScalar(400).add(this.sunTarget.position);
     this.sun.visible = intensity > 0.01;
 
@@ -545,7 +553,7 @@ export class Atmosphere {
     const skyAmb = new THREE.Color(0x9fc0dd).lerp(new THREE.Color(0xffc49a), st.twilight * 0.6);
     this.hemi.color.copy(skyAmb).lerp(new THREE.Color(0x101a2c), st.nightFactor);
     this.hemi.groundColor.set(0x2e3840).lerp(new THREE.Color(0x090d14), st.nightFactor);
-    this.hemi.intensity = lerp(0.1, 0.62, st.dayFactor) + st.nightFactor * 0.06;
+    this.hemi.intensity = (lerp(0.1, 0.62, st.dayFactor) + st.nightFactor * 0.06) * st.exposureComp;
   }
 
   _updateEnv(dt, camera, st) {
@@ -563,58 +571,68 @@ export class Atmosphere {
     }
   }
 
-  /** Render a sliver of sky at the horizon and read back its linear radiance. */
+  /**
+   * Read the true sky radiance in two directions and set exposure from it.
+   *
+   * Preetham's sky is physically scaled: by civil twilight it is some two
+   * orders of magnitude dimmer than noon, so a fixed exposure renders sunset
+   * as near black. Measuring the sky and opening up is what an eye does, and
+   * it is the only way the hour-to-hour colour actually shows.
+   */
   _probeHorizon(camera, st) {
     const r = this.renderer;
-    const prevTone = r.toneMapping;
     const prevTarget = r.getRenderTarget();
-    r.toneMapping = THREE.NoToneMapping;
-
-    // Look due east, level with the sea — the direction the sea reflects.
-    this.probeCam.position.set(0, 2, 0);
-    this.probeCam.lookAt(1000, 6, 0);
-    this.probeCam.updateMatrixWorld();
-
-    r.setRenderTarget(this.probeRT);
-    r.render(this.envScene, this.probeCam);
-    r.readRenderTargetPixels(this.probeRT, 0, 0, 8, 8, this.probeBuf);
-    r.setRenderTarget(prevTarget);
-    r.toneMapping = prevTone;
-
-    let sr = 0, sg = 0, sb = 0;
     const n = 8 * 8;
-    for (let i = 0; i < n; i++) {
-      sr += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4]);
-      sg += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 1]);
-      sb += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 2]);
-    }
-    const horizon = new THREE.Color(sr / n, sg / n, sb / n);
 
-    // Below the horizon the dome contributes almost nothing; floor it with the
-    // night colours so fog never collapses to pure black.
-    const nightHorizon = new THREE.Color(0x0d1a2c);
-    horizon.lerp(nightHorizon, st.nightFactor * 0.9);
-    st.horizonRadiance.copy(horizon);
-    st.horizonColor.copy(horizon);
-    toDisplay(st.horizonColor, st.exposure / 0.5);
+    const read = () => {
+      r.setRenderTarget(this.probeRT);
+      r.render(this.envScene, this.probeCam);
+      r.readRenderTargetPixels(this.probeRT, 0, 0, 8, 8, this.probeBuf);
+      r.setRenderTarget(prevTarget);
+      let a = 0, b = 0, c = 0;
+      for (let i = 0; i < n; i++) {
+        a += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4]);
+        b += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 1]);
+        c += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 2]);
+      }
+      return new THREE.Color(a / n, b / n, c / n);
+    };
 
-    // Zenith sample for the hemisphere tint.
+    // Look at the horizon the way the camera is looking, so fog matches the
+    // sky it sits in front of — at sunset that is the bright western sky.
+    const fwd = new THREE.Vector3();
+    if (camera) camera.getWorldDirection(fwd);
+    if (fwd.lengthSq() < 1e-6) fwd.set(1, 0, 0);
+    fwd.y = 0;
+    if (fwd.lengthSq() < 1e-6) fwd.set(1, 0, 0);
+    fwd.normalize();
+
+    this.probeCam.position.set(0, 2, 0);
+    this.probeCam.lookAt(fwd.x * 1000, 10, fwd.z * 1000);
+    this.probeCam.updateMatrixWorld();
+    const horizon = read();
+
     this.probeCam.lookAt(0, 1000, 0);
     this.probeCam.updateMatrixWorld();
-    r.toneMapping = THREE.NoToneMapping;
-    r.setRenderTarget(this.probeRT);
-    r.render(this.envScene, this.probeCam);
-    r.readRenderTargetPixels(this.probeRT, 0, 0, 8, 8, this.probeBuf);
-    r.setRenderTarget(prevTarget);
-    r.toneMapping = prevTone;
-    let zr = 0, zg = 0, zb = 0;
-    for (let i = 0; i < n; i++) {
-      zr += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4]);
-      zg += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 1]);
-      zb += THREE.DataUtils.fromHalfFloat(this.probeBuf[i * 4 + 2]);
-    }
-    st.zenithColor.setRGB(zr / n, zg / n, zb / n).lerp(new THREE.Color(0x040710), st.nightFactor * 0.92);
-    toDisplay(st.zenithColor, st.exposure / 0.5);
+    const zenith = read();
+
+    // Below the horizon the dome contributes almost nothing; floor both with
+    // the night colours so nothing collapses to pure black.
+    horizon.lerp(new THREE.Color(0x101e33), st.nightFactor * 0.9);
+    zenith.lerp(new THREE.Color(0x060b18), st.nightFactor * 0.92);
+    st.horizonRadiance.copy(horizon);
+    st.zenithRadiance.copy(zenith);
+
+    const key = Math.max(0.5 * luminance(horizon) + 0.5 * luminance(zenith), 1e-5);
+    st.exposure = clamp(EXPOSURE_K / Math.pow(key, 0.82), 0.3, 14);
+    // Everything that is not sky keeps a steady screen brightness, so opening
+    // up for a dim sky does not blow out the lamps.
+    st.exposureComp = Math.pow(0.5 / st.exposure, 0.75);
+
+    st.horizonColor.copy(horizon);
+    toDisplay(st.horizonColor, st.exposure);
+    st.zenithColor.copy(zenith);
+    toDisplay(st.zenithColor, st.exposure);
 
     this.onHorizon?.(st);
   }

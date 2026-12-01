@@ -583,12 +583,15 @@ export class Corridor {
       syncSkyView(this.viewUniforms, this.sky, dt, { facingEast: true, horizonY: 0.5 });
       const day = this.sky.dayFactor;
       this.dayLight.color.copy(this.sky.sunColor);
-      this.dayLight.intensity = damp(this.dayLight.intensity, 0.35 + day * 1.5, 1.6, dt);
-      const lampUp = lerp(0.55, 1, 1 - day * 0.6);
+      this.dayLight.intensity = damp(this.dayLight.intensity, (0.35 + day * 1.5) * (this.sky.exposureComp ?? 1), 1.6, dt);
+      // The corridor is lit by its own fittings, so it holds a steady
+      // brightness while the sky outside swings three stops.
+      const comp = this.sky.exposureComp ?? 1;
+      const lampUp = lerp(0.55, 1, 1 - day * 0.6) * comp;
       for (const l of this.coveLights) l.intensity = damp(l.intensity, 5.2 * lampUp, 1.6, dt);
-      this.ambient.intensity = 0.16 + day * 0.14;
-      this.mCove.color.copy(new THREE.Color(PALETTE.coveWarm));
-      this.scene.environmentIntensity = lerp(0.16, 0.34, day);
+      this.ambient.intensity = (0.16 + day * 0.14) * comp;
+      this.scene.environmentIntensity = lerp(0.16, 0.34, day) * comp;
+      this.mSconce.emissiveIntensity = 1.4 * comp;
       this.room.update(dt, this.sky);
     }
   }

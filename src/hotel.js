@@ -48,6 +48,7 @@ uniform vec3  uWarm;
 uniform float uNight;
 uniform float uDay;
 uniform float uTime;
+uniform float uComp;
 varying vec3 vWorld;
 varying vec3 vNrm;
 varying vec2 vUv2;
@@ -76,7 +77,7 @@ void main() {
   float depth = smoothstep(0.02, 0.5, vUv2.y) * (1.0 - smoothstep(0.72, 1.0, vUv2.y) * 0.45);
   float warmth = vLit * flicker * depth;
   float visibility = mix(0.42, 1.0, uNight);
-  vec3 lit = uWarm * warmth * visibility * 1.6;
+  vec3 lit = uWarm * warmth * visibility * 1.6 * uComp;
 
   gl_FragColor = vec4(glass * (1.0 - vLit * uNight * 0.55) + lit, 1.0);
 }
@@ -347,6 +348,7 @@ export class Hotel {
       uNight: { value: 0 },
       uDay: { value: 1 },
       uTime: { value: 0 },
+      uComp: { value: 1 },
     };
 
     const mat = new THREE.ShaderMaterial({
@@ -542,6 +544,7 @@ export class Hotel {
     u.uCameraPos.value.copy(camera.position);
     u.uNight.value = sky.nightFactor;
     u.uDay.value = sky.dayFactor;
+    u.uComp.value = sky.exposureComp;
     u.uSunDir.value.copy(sky.sunDir);
     u.uSunColor.value.copy(sky.sunColor);
     u.uSkyColor.value.copy(sky.horizonColor).lerp(sky.zenithColor, 0.4).multiplyScalar(1.1);
@@ -561,8 +564,9 @@ export class Hotel {
 
     // Architectural lighting after dusk.
     const night = sky.nightFactor;
-    this.mCove.opacity = night * 0.85;
-    this.mLobbyGlass.emissiveIntensity = 0.22 + night * 1.5;
+    const comp = sky.exposureComp;
+    this.mCove.opacity = Math.min(1, night * 0.85 * comp * 2.0);
+    this.mLobbyGlass.emissiveIntensity = (0.22 + night * 1.5) * comp;
     this.signMat.color.setHex(0x6b6256).lerp(new THREE.Color(0xffe6bd), night);
     this.signMat.opacity = lerp(0.9, 1.0, night);
     this.wingWindowMaterial.emissive = this.wingWindowMaterial.emissive || new THREE.Color();

@@ -512,27 +512,28 @@ export class Room {
     this.mCityView.color.setScalar(1).lerp(new THREE.Color(0x2a3240), night * 0.55);
     this.mCityView.opacity = 1;
 
-    // Lamps come up as the daylight goes.
-    const lampOn = lerp(0.12, 1, 1 - day * 0.86);
+    // Lamps come up as the daylight goes, held steady against exposure.
+    const comp = sky.exposureComp ?? 1;
+    const lampOn = lerp(0.12, 1, 1 - day * 0.86) * comp;
     this.lampA.intensity = damp(this.lampA.intensity, lampOn * 5.5, 2, dt);
     this.lampB.intensity = this.lampA.intensity;
     this.coveLight.intensity = damp(this.coveLight.intensity, lampOn * 5.0, 2, dt);
     this.mShade.emissiveIntensity = lampOn * 1.5;
-    this.mGlow.opacity = lampOn * 0.8;
+    this.mGlow.opacity = Math.min(1, lampOn * 0.8 * 1.6);
 
     // Daylight through the glass, from the real sun.
     const facing = this.current.ocean ? 1 : -1;
     const towardsWindow = sky.sunDir.x * facing;
     const direct = clamp(towardsWindow, 0, 1) * day;
     this.windowLight.color.copy(sky.sunColor);
-    this.windowLight.intensity = damp(this.windowLight.intensity, direct * 3.4, 2, dt);
+    this.windowLight.intensity = damp(this.windowLight.intensity, direct * 3.4 * comp, 2, dt);
     this.windowLight.position.set(
       this.D + 6 + sky.sunDir.x * facing * 3,
       2 + Math.max(sky.sunDir.y, 0.1) * 9,
       sky.sunDir.z * 5
     );
     this.skyFill.color.copy(sky.horizonColor).lerp(new THREE.Color(0xcfe2f2), 0.4);
-    this.skyFill.intensity = lerp(0.04, 0.5, day);
+    this.skyFill.intensity = lerp(0.04, 0.5, day) * comp;
   }
 
   hide() { this.group.visible = false; this.current = null; }
