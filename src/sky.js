@@ -417,7 +417,7 @@ export class Atmosphere {
     this._updateSky(alt, st);
     this._updateNight(st);
     this._updateStars(dt, st);
-    this._updateClouds(dt, st);
+    this._updateClouds(dt, st, camera);
     this._updateSnow(dt, st, camera);
     this._updateEnv(dt, camera, st);
     this._updateLights(st);
@@ -438,8 +438,8 @@ export class Atmosphere {
 
     const twilight = st.twilight;
     const u = this.sky.material.uniforms;
-    u.turbidity.value = lerp(2.3, 4.1, twilight);
-    u.rayleigh.value = lerp(1.15, 3.1, twilight) * lerp(1, 0.55, st.nightFactor);
+    u.turbidity.value = lerp(2.0, 4.1, twilight);
+    u.rayleigh.value = lerp(1.75, 3.1, twilight) * lerp(1, 0.55, st.nightFactor);
     u.mieCoefficient.value = lerp(0.0045, 0.009, twilight);
     u.mieDirectionalG.value = lerp(0.79, 0.872, twilight);
     u.sunPosition.value.copy(dir);
@@ -470,7 +470,7 @@ export class Atmosphere {
     this.stars.visible = this.starUniforms.uOpacity.value > 0.004;
   }
 
-  _updateClouds(dt, st) {
+  _updateClouds(dt, st, camera) {
     // Clouds take the sun's colour: white by day, warm at the edges of the day,
     // and barely visible at night.
     const lit = new THREE.Color().copy(st.sunColor).lerp(new THREE.Color(0xffffff), 0.45);
@@ -484,8 +484,12 @@ export class Atmosphere {
     for (const c of this.cloudItems) {
       c.position.x -= c.userData.drift * dt;
       if (c.position.x < -4500) c.position.x = 11500;
-      c.lookAt(c.position.x + 0.0001, c.position.y, 0); // keep roughly facing the shore
-      c.rotation.set(0, c.rotation.y, 0);
+      if (camera) {
+        c.rotation.set(0, Math.atan2(
+          camera.position.x - c.position.x,
+          camera.position.z - c.position.z
+        ), 0);
+      }
       c.material.color.copy(tint);
       const target = c.userData.baseOpacity * lerp(0.42, 1, st.dayFactor) * lerp(1, 0.55, st.nightFactor);
       c.material.opacity = damp(c.material.opacity, target, 1.2, dt);

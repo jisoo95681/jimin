@@ -111,7 +111,7 @@ void main() {
   // The chosen row lifts; everything else settles back a little, which is what
   // makes a white band legible against a white facade.
   vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.9 * uGain), inside);
-  float a = ((1.0 - inside) * 0.34 + inside * 0.20 + line * 0.80) * uOpacity;
+  float a = ((1.0 - inside) * 0.26 + inside * 0.13 + line * 0.82) * uOpacity;
 
   // soften the extreme ends so the overlay does not cut hard against the sky
   float dx = min(vUv2.x, 1.0 - vUv2.x);
@@ -172,7 +172,7 @@ export class Hotel {
       color: PALETTE.facadeShade, roughness: 0.68, metalness: 0,
     });
     this.mStone = new THREE.MeshStandardMaterial({
-      map: trav.map, color: 0xffffff, roughness: 0.75, metalness: 0,
+      map: trav.map, color: 0xf0ece3, roughness: 0.72, metalness: 0,
     });
     this.mSoffit = new THREE.MeshStandardMaterial({
       color: 0xd6d1c7, roughness: 0.8, metalness: 0,

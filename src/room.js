@@ -341,9 +341,11 @@ export class Room {
       this.windowGroup.add(d);
     }
 
-    this.rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 1.05, 1), this.mGlass);
-    this.rail.rotation.y = -Math.PI / 2;
+    this.rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.05, 1), this.mGlass);
     this.windowGroup.add(this.rail);
+
+    this.railCap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 1), this.mBrass);
+    this.windowGroup.add(this.railCap);
 
     this.balcony = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 1), this.mStone);
     this.windowGroup.add(this.balcony);
@@ -458,8 +460,11 @@ export class Room {
     this.cityPlane.scale.copy(this.viewPlane.scale);
     this.cityPlane.position.copy(this.viewPlane.position);
     this.cityPlane.visible = !room.ocean;
-    this.rail.scale.set(W - 0.2, 1, 1);
+    this.rail.scale.set(1, 1, W - 0.2);
     this.rail.position.set(2.35, 0.56, 0);
+    this.railCap.scale.set(1, 1, W - 0.2);
+    this.railCap.position.set(2.35, 1.11, 0);
+    this.railCap.visible = room.ocean;
     this.balcony.scale.set(1, 1, W - 0.2);
     this.balcony.position.set(1.25, -0.06, 0);
     this.balcony.visible = room.ocean;
