@@ -109,7 +109,7 @@ void main() {
 
   // The chosen row lifts; everything else settles back a little, which is what
   // makes a white band legible against a white facade.
-  vec3 col = mix(vec3(0.015, 0.03, 0.05), vec3(1.0), inside);
+  vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.0), inside);
   float a = ((1.0 - inside) * 0.34 + inside * 0.20 + line * 0.80) * uOpacity;
 
   // soften the extreme ends so the overlay does not cut hard against the sky
@@ -547,8 +547,9 @@ export class Hotel {
     u.uComp.value = sky.exposureComp;
     u.uSunDir.value.copy(sky.sunDir);
     u.uSunColor.value.copy(sky.sunColor);
-    u.uSkyColor.value.copy(sky.horizonColor).lerp(sky.zenithColor, 0.4).multiplyScalar(1.1);
-    u.uSeaColor.value.copy(sky.horizonColor).multiplyScalar(0.28);
+    // Radiance, not the tone-mapped tint: this feeds a reflection.
+    u.uSkyColor.value.copy(sky.horizonRadiance).lerp(sky.zenithRadiance, 0.4).multiplyScalar(1.1);
+    u.uSeaColor.value.copy(sky.horizonRadiance).multiplyScalar(0.28);
 
     // Lights come up smoothly rather than snapping on.
     const arr = this.litAttr.array;

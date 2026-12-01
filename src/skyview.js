@@ -80,9 +80,11 @@ export function makeSkyView() {
 /** Push the current sky state into a sky-view material. */
 export function syncSkyView(uniforms, sky, dt, { facingEast = true, horizonY = 0.5 } = {}) {
   uniforms.uTime.value += dt;
-  uniforms.uZenith.value.copy(sky.zenithColor);
-  uniforms.uHorizon.value.copy(sky.horizonColor);
-  uniforms.uSea.value.copy(sky.horizonColor).multiplyScalar(0.4)
+  // These are drawn into the HDR buffer and tone-mapped with everything else,
+  // so they take radiance, not the already-tone-mapped tint.
+  uniforms.uZenith.value.copy(sky.zenithRadiance);
+  uniforms.uHorizon.value.copy(sky.horizonRadiance);
+  uniforms.uSea.value.copy(sky.horizonRadiance).multiplyScalar(0.4)
     .lerp(new THREE.Color(0x04101a), 0.55 + sky.nightFactor * 0.3);
   uniforms.uSun.value.copy(sky.sunColor).multiplyScalar(lerp(0.45, 1.5, sky.dayFactor));
   uniforms.uNight.value = sky.nightFactor;
