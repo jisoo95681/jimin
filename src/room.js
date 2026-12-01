@@ -357,7 +357,8 @@ export class Room {
     this.railCap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 1), this.mBrass);
     this.windowGroup.add(this.railCap);
 
-    this.balcony = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 1), this.mStone);
+    this.mBalcony = new THREE.MeshStandardMaterial({ color: 0xbfb8ab, roughness: 0.88 });
+    this.balcony = new THREE.Mesh(new THREE.BoxGeometry(2.4, 0.12, 1), this.mBalcony);
     this.windowGroup.add(this.balcony);
 
     this.group.add(this.windowGroup);
@@ -415,7 +416,7 @@ export class Room {
 
     // Headboard on the -z wall, bed against it.
     const hbZ = -half + 0.06;
-    this.headboard.position.set(D * 0.42, 0, hbZ);
+    this.headboard.position.set(D * 0.52, 0, hbZ);
     this.hbPanel.scale.set(2.6, 1, 1);
     this.hbPanel.position.set(0, 1.3, 0.045);
     const m = new THREE.Matrix4();
@@ -431,12 +432,12 @@ export class Room {
     this.hbReveal.scale.set(2.62, 1, 1);
     this.hbReveal.position.set(0, 2.57, 0.08);
 
-    this.bed.position.set(D * 0.42, 0, hbZ + 1.02);
+    this.bed.position.set(D * 0.52, 0, hbZ + 1.02);
     this.bed.rotation.y = -Math.PI / 2;
 
     // Casegoods on the +z wall, opposite the bed.
     const cgZ = half - 0.05;
-    this.casegoods.position.set(D * 0.42, 0, cgZ);
+    this.casegoods.position.set(D * 0.52, 0, cgZ);
     this.cgPanel.position.set(0, 1.5, 0);
     this.cgPanel.rotation.y = Math.PI / 2;
     this.cgConsole.position.set(0.0, 0.21, -0.22);
@@ -480,7 +481,6 @@ export class Room {
     this.railCap.visible = room.ocean;
     this.balcony.scale.set(1, 1, W - 0.2);
     this.balcony.position.set(1.25, -0.06, 0);
-    if (this.mStone.map) this.mStone.map.repeat.set(2.4, 2.4);
     this.balcony.visible = room.ocean;
     this.rail.visible = room.ocean;
 
@@ -496,6 +496,11 @@ export class Room {
     head.position.set(-0.04, winH + 0.08, 0);
     this.mullions.add(head);
 
+    // Close the gap above the head, or daylight leaks in over the ceiling line.
+    const soffit = new THREE.Mesh(new THREE.BoxGeometry(0.34, CEIL - winH - 0.02, W), this.mCeil);
+    soffit.position.set(-0.14, winH + (CEIL - winH) / 2 + 0.07, 0);
+    this.mullions.add(soffit);
+
     for (let i = 0; i < 2; i++) {
       const z = (i === 0 ? -1 : 1) * (W / 2 - 0.28);
       this.drapes[i].scale.set(1, winH, 1);
@@ -503,12 +508,10 @@ export class Room {
     }
 
     // Lights.
-    this.lampA.position.set(D * 0.42 - 1.02 + 0.0, 1.18, hbZ + 0.3);
-    this.lampB.position.set(D * 0.42 + 1.02, 1.18, hbZ + 0.3);
-    this.lampA.position.set(D * 0.42 - 1.18, 1.18, hbZ + 0.25);
-    this.lampB.position.set(D * 0.42 + 1.18, 1.18, hbZ + 0.25);
+    this.lampA.position.set(D * 0.52 - 1.18, 1.22, hbZ + 0.25);
+    this.lampB.position.set(D * 0.52 + 1.18, 1.22, hbZ + 0.25);
     this.coveLight.position.set(D * 0.5, CEIL - 0.25, 0);
-    this.windowTarget.position.set(D * 0.35, 0.4, 0);
+    this.windowTarget.position.set(D * 0.45, 0.4, 0);
     this.windowLight.position.set(D + 7, 5.2, 2);
 
     this.group.visible = true;
@@ -516,7 +519,7 @@ export class Room {
 
   /** Where the camera comes to rest once inside. */
   restingPose() {
-    return { x: clamp(this.D * 0.22, 1.5, 2.2), y: 1.56, z: 0.15, turn: 0.42, pitch: -0.045 };
+    return { x: clamp(this.D * 0.19, 1.3, 1.9), y: 1.62, z: 0.1, turn: 0.36, pitch: -0.035 };
   }
 
   update(dt, sky) {
