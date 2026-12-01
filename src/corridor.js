@@ -477,11 +477,13 @@ export class Corridor {
     // Rotating +yaw about Y turns the camera towards -X, so facing the ocean
     // side (+X) is a negative yaw.
     const approach = { x: sx * 0.34, y: EYE, z: slot.z, yaw: sx > 0 ? -Math.PI / 2 : Math.PI / 2, pitch: 0 };
+    // pose.turn swings the view off the room's axis towards the bed; the sign
+    // works out the same on both sides because the room itself is mirrored.
     const inside = {
       x: sx * (WALL_X + pose.x),
       y: pose.y,
       z: slot.z + (sx > 0 ? pose.z : -pose.z),
-      yaw: approach.yaw,
+      yaw: approach.yaw + (pose.turn || 0),
       pitch: pose.pitch,
     };
     const from = { ...this.cam };
@@ -499,6 +501,7 @@ export class Corridor {
         this.cam.x = lerp(approach.x, inside.x, t);
         this.cam.y = lerp(approach.y, inside.y, t);
         this.cam.z = lerp(approach.z, inside.z, t);
+        this.cam.yaw = lerp(approach.yaw, inside.yaw, t);
         this.cam.pitch = lerp(0, inside.pitch, t);
       }, ease.inOutCubic, () => {
         this.busy = false;
@@ -521,6 +524,7 @@ export class Corridor {
         this.cam.x = lerp(from.x, approach.x, t);
         this.cam.y = lerp(from.y, approach.y, t);
         this.cam.z = lerp(from.z, approach.z, t);
+        this.cam.yaw = lerp(from.yaw, approach.yaw, t);
         this.cam.pitch = lerp(from.pitch, 0, t);
       }, ease.inOutCubic)
       .add(0.75, (t) => { slot.open = 1 - t; }, ease.inOutCubic, () => {

@@ -468,10 +468,10 @@ export class Room {
     this.viewPlane.scale.set(W * 5.2, CEIL * 4.4, 1);
     this.viewPlane.position.set(14, CEIL * 1.1, 0);
     this.cityPlane.scale.copy(this.viewPlane.scale);
-    this.cityPlane.position.copy(this.viewPlane.position);
+    this.cityPlane.position.copy(this.viewPlane.position).setY(this.viewPlane.position.y - 2.6);
     this.cityPlane.visible = !room.ocean;
-    this.cityLightPlane.scale.copy(this.viewPlane.scale);
-    this.cityLightPlane.position.copy(this.viewPlane.position).setX(this.viewPlane.position.x - 0.1);
+    this.cityLightPlane.scale.copy(this.cityPlane.scale);
+    this.cityLightPlane.position.copy(this.cityPlane.position).setX(this.cityPlane.position.x - 0.1);
     this.cityLightPlane.visible = !room.ocean;
     this.rail.scale.set(1, 1, W - 0.2);
     this.rail.position.set(2.35, 0.56, 0);
@@ -480,6 +480,7 @@ export class Room {
     this.railCap.visible = room.ocean;
     this.balcony.scale.set(1, 1, W - 0.2);
     this.balcony.position.set(1.25, -0.06, 0);
+    if (this.mStone.map) this.mStone.map.repeat.set(2.4, 2.4);
     this.balcony.visible = room.ocean;
     this.rail.visible = room.ocean;
 
@@ -515,7 +516,7 @@ export class Room {
 
   /** Where the camera comes to rest once inside. */
   restingPose() {
-    return { x: clamp(this.D * 0.22, 1.5, 2.4), y: 1.56, z: 0, yaw: 0, pitch: -0.045 };
+    return { x: clamp(this.D * 0.22, 1.5, 2.2), y: 1.56, z: 0.15, turn: 0.42, pitch: -0.045 };
   }
 
   update(dt, sky) {
@@ -532,7 +533,7 @@ export class Room {
     this.mCityView.color.copy(sky.horizonRadiance).multiplyScalar(1.5)
       .lerp(new THREE.Color(0x121722), night * 0.8);
     this.mCityView.opacity = 1;
-    this.mCityLights.opacity = Math.pow(night, 0.7) * comp * 3.0;
+    this.mCityLights.opacity = Math.pow(night, 0.7) * comp * 1.7;
 
     // Lamps come up as the daylight goes, held steady against exposure.
     const lampOn = lerp(0.12, 1, 1 - day * 0.86) * comp;

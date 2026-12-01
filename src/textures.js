@@ -530,11 +530,11 @@ export function cityLights() {
     const { c, g } = surface(W, H);
     const rnd = mulberry32(1771);
     g.clearRect(0, 0, W, H);
-    for (let i = 0; i < 2600; i++) {
+    for (let i = 0; i < 1500; i++) {
       const x = rnd() * W;
       const y = H * 0.72 - rnd() * 52;
-      g.fillStyle = `rgba(255,${190 + rnd() * 50},${130 + rnd() * 60},${0.3 + rnd() * 0.7})`;
-      g.fillRect(x, y, 2, 2.4);
+      g.fillStyle = `rgba(255,${190 + rnd() * 50},${130 + rnd() * 60},${0.18 + rnd() * 0.5})`;
+      g.fillRect(x, y, 1.6, 2);
     }
     // a few street runs
     for (let i = 0; i < 5; i++) {
