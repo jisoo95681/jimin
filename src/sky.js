@@ -30,7 +30,7 @@ const SUN_RAMP = [
 
 /* Exposure target. Calibrated so a clear noon sky lands near 0.5, which is
  * where the hand-authored light rig was built. */
-const EXPOSURE_K = 0.58;
+const EXPOSURE_K = 0.515;
 
 const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
 
@@ -186,7 +186,7 @@ export class Atmosphere {
     this._envAccum = 99;
     this._lastEnvAlt = -999;
     this._snowTarget = 0;
-    this._snowClock = 0;
+    this._snowClock = 50 + Math.random() * 180;
     this._snowEpisodeEnds = 0;
     this._time = 0;
   }
@@ -203,6 +203,7 @@ export class Atmosphere {
     this.envScene = new THREE.Scene();
     this.envSky = new Sky();
     this.envSky.scale.setScalar(SKY_RADIUS);
+    this.envSky.renderOrder = -4;
     this.envScene.add(this.envSky);
   }
 
@@ -234,6 +235,7 @@ export class Atmosphere {
     // mirror into the env scene
     this.envNight = this.night.clone();
     this.envNight.material = mat;
+    this.envNight.renderOrder = -3;
     this.envScene.add(this.envNight);
   }
 
@@ -504,10 +506,10 @@ export class Atmosphere {
     if (this._snowClock <= 0) {
       if (this._snowTarget > 0.1) {
         this._snowTarget = 0;
-        this._snowClock = 90 + Math.random() * 120;
+        this._snowClock = 200 + Math.random() * 260;
       } else {
-        this._snowTarget = 0.55 + Math.random() * 0.45;
-        this._snowClock = 35 + Math.random() * 45;
+        this._snowTarget = 0.5 + Math.random() * 0.45;
+        this._snowClock = 28 + Math.random() * 38;
       }
     }
     st.snowfall = damp(st.snowfall, this._snowTarget, 0.35, dt);
@@ -624,7 +626,7 @@ export class Atmosphere {
     st.zenithRadiance.copy(zenith);
 
     const key = Math.max(0.5 * luminance(horizon) + 0.5 * luminance(zenith), 1e-5);
-    st.exposure = clamp(EXPOSURE_K / Math.pow(key, 0.82), 0.3, 14);
+    st.exposure = clamp(EXPOSURE_K / Math.pow(key, 0.75), 0.3, 6);
     // Everything that is not sky keeps a steady screen brightness, so opening
     // up for a dim sky does not blow out the lamps.
     st.exposureComp = Math.pow(0.5 / st.exposure, 0.75);

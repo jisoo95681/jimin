@@ -565,7 +565,7 @@ export class Hotel {
     // Architectural lighting after dusk.
     const night = sky.nightFactor;
     const comp = sky.exposureComp;
-    this.mCove.opacity = Math.min(1, night * 0.85 * comp * 2.0);
+    this.mCove.opacity = Math.min(1, night * 0.85 * comp * 4.2);
     this.mLobbyGlass.emissiveIntensity = (0.22 + night * 1.5) * comp;
     this.signMat.color.setHex(0x6b6256).lerp(new THREE.Color(0xffe6bd), night);
     this.signMat.opacity = lerp(0.9, 1.0, night);
