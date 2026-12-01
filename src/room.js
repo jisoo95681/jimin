@@ -78,8 +78,8 @@ export class Room {
       emissive: new THREE.Color(PALETTE.lampWarm), emissiveIntensity: 0,
     });
     this.mGlass = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, roughness: 0.03, metalness: 0, transmission: 0.0,
-      transparent: true, opacity: 0.12, side: THREE.DoubleSide,
+      color: 0xd9e4e6, roughness: 0.04, metalness: 0, transmission: 0.0,
+      transparent: true, opacity: 0.06, side: THREE.DoubleSide,
     });
     this.mScreen = new THREE.MeshStandardMaterial({ color: 0x0b0d10, roughness: 0.22, metalness: 0.4 });
 
@@ -369,7 +369,7 @@ export class Room {
       this.windowGroup.add(d);
     }
 
-    this.rail = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.05, 1), this.mGlass);
+    this.rail = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.95, 1), this.mGlass);
     this.windowGroup.add(this.rail);
 
     this.railCap = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 1), this.mBrass);
@@ -495,7 +495,7 @@ export class Room {
     this.rail.scale.set(1, 1, W - 0.2);
     this.rail.position.set(1.9, 0.56, 0);
     this.railCap.scale.set(1, 1, W - 0.2);
-    this.railCap.position.set(1.9, 1.11, 0);
+    this.railCap.position.set(1.9, 1.02, 0);
     this.railCap.visible = room.ocean;
     this.balcony.scale.set(1, 1, W - 0.2);
     this.balcony.position.set(1.0, -0.06, 0);
