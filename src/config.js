@@ -92,6 +92,6 @@ export const PALETTE = {
 
 export const SEA = {
   /** Deep-water body colour. The sky env map supplies everything else. */
-  deep: 0x08202e,
+  deep: 0x061a26,
   shallow: 0x1d6a76,
 };

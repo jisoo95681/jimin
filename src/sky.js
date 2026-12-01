@@ -301,14 +301,16 @@ export class Atmosphere {
         transparent: true,
         depthWrite: false,
         opacity: 0.0,
-        fog: false,
+        // Fogged like everything else: unfogged cloud at 10 km reads as a
+        // white sheet laid over the whole frame.
+        fog: true,
         side: THREE.DoubleSide,
       });
       const w = 1100 + Math.random() * 1900;
       const h = w * (0.32 + Math.random() * 0.12);
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
       m.userData = {
-        baseOpacity: 0.26 + Math.random() * 0.3,
+        baseOpacity: 0.3 + Math.random() * 0.32,
         drift: 3.5 + Math.random() * 3,
         band: i % 3,
       };
@@ -324,10 +326,12 @@ export class Atmosphere {
    * near the camera fills half the frame with grey, so none is allowed close.
    */
   _placeCloud(m, initial) {
-    const R_MIN = 3400, R_MAX = 12000;
+    // Near enough that fog still has colour, far enough to sit low in frame:
+    // the top of the view is only about 16 degrees above horizontal.
+    const R_MIN = 4200, R_MAX = 9000;
     const r = initial
       ? R_MIN + Math.random() * (R_MAX - R_MIN)
-      : R_MAX - Math.random() * 1200;
+      : R_MAX - Math.random() * 900;
     const a = Math.random() * Math.PI * 2;
     m.position.set(
       Math.cos(a) * r,
@@ -498,7 +502,7 @@ export class Atmosphere {
 
     for (const c of this.cloudItems) {
       c.position.x -= c.userData.drift * dt;
-      if (Math.hypot(c.position.x, c.position.z) > 13500) this._placeCloud(c, false);
+      if (Math.hypot(c.position.x, c.position.z) > 10500) this._placeCloud(c, false);
       if (camera) {
         c.rotation.set(0, Math.atan2(
           camera.position.x - c.position.x,

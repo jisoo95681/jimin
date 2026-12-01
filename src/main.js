@@ -12,6 +12,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { GradeShader } from './grade.js';
 
 import { CAMERA, HOTEL, BRAND } from './config.js';
 import { Atmosphere } from './sky.js';
@@ -76,7 +78,7 @@ class App {
 
   _initWorld() {
     this.world = new THREE.Scene();
-    this.world.fog = new THREE.FogExp2(0x9fb6c6, 0.000115);
+    this.world.fog = new THREE.FogExp2(0x9fb6c6, 0.000094);
 
     this.atmo = new Atmosphere(this.world, this.renderer);
     this.ocean = new Ocean(this.world);
@@ -117,6 +119,7 @@ class App {
     this.composer.addPass(this.renderPass);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
+    this.composer.addPass(new ShaderPass(GradeShader));
   }
 
   _initUI() {

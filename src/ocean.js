@@ -156,7 +156,7 @@ export class Ocean {
       color: new THREE.Color(SEA.deep),
       roughness: 0.055,
       metalness: 0.0,
-      envMapIntensity: 1.25,
+      envMapIntensity: 0.92,
     });
     // The far plane sits a little below the wave patch instead of fighting it
     // for the same depth: at 1.7 km the step is well under a pixel.
@@ -269,7 +269,7 @@ export class Ocean {
     const deep = new THREE.Color(SEA.deep).lerp(new THREE.Color(0x03070d), sky.nightFactor * 0.8);
     this.material.color.copy(deep);
     this.farMaterial.color.copy(deep);
-    const envI = 1.25 * (1 - sky.nightFactor * 0.1);
+    const envI = 0.92 * (1 - sky.nightFactor * 0.1);
     this.material.envMapIntensity = envI;
     this.farMaterial.envMapIntensity = envI;
 
