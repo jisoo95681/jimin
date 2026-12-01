@@ -76,7 +76,7 @@ void main() {
   float flicker = 0.93 + 0.07 * sin(uTime * 0.6 + vSeed * 31.0);
   float depth = smoothstep(0.02, 0.5, vUv2.y) * (1.0 - smoothstep(0.72, 1.0, vUv2.y) * 0.45);
   float warmth = vLit * flicker * depth;
-  float visibility = mix(0.42, 1.0, uNight);
+  float visibility = mix(0.55, 1.0, uNight);
   vec3 lit = uWarm * warmth * visibility * 1.6 * uComp;
 
   gl_FragColor = vec4(glass * (1.0 - vLit * uNight * 0.55) + lit, 1.0);
@@ -100,6 +100,7 @@ uniform float uOpacity;
 uniform float uCenter;   // band centre, in 0..1 up the facade
 uniform float uHalf;     // half the band height, same units
 uniform float uBorder;   // edge line thickness, same units
+uniform float uGain;     // holds the white steady as exposure moves
 varying vec2 vUv2;
 
 void main() {
@@ -109,7 +110,7 @@ void main() {
 
   // The chosen row lifts; everything else settles back a little, which is what
   // makes a white band legible against a white facade.
-  vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.0), inside);
+  vec3 col = mix(vec3(0.0, 0.002, 0.006), vec3(1.9 * uGain), inside);
   float a = ((1.0 - inside) * 0.34 + inside * 0.20 + line * 0.80) * uOpacity;
 
   // soften the extreme ends so the overlay does not cut hard against the sky
@@ -449,6 +450,7 @@ export class Hotel {
       uCenter: { value: 0.5 },
       uHalf: { value: 0.5 / HOTEL.floors },
       uBorder: { value: 0.0115 },
+      uGain: { value: 1 },
     };
     const mat = new THREE.ShaderMaterial({
       uniforms: this.bandUniforms,
@@ -567,7 +569,7 @@ export class Hotel {
     const night = sky.nightFactor;
     const comp = sky.exposureComp;
     this.mCove.opacity = Math.min(1, night * 0.85 * comp * 4.2);
-    this.mLobbyGlass.emissiveIntensity = (0.22 + night * 1.5) * comp;
+    this.mLobbyGlass.emissiveIntensity = (0.15 + night * 0.55) * comp;
     this.signMat.color.setHex(0x6b6256).lerp(new THREE.Color(0xffe6bd), night);
     this.signMat.opacity = lerp(0.9, 1.0, night);
     this.wingWindowMaterial.emissive = this.wingWindowMaterial.emissive || new THREE.Color();
@@ -583,6 +585,7 @@ export class Hotel {
     }
     this.bandUniforms.uCenter.value = this.bandCenter;
     this.bandUniforms.uOpacity.value = this.bandOpacity;
+    this.bandUniforms.uGain.value = Math.min(1, 0.5 / Math.max(sky.exposure, 0.01));
     this.band.visible = this.bandOpacity > 0.004;
   }
 

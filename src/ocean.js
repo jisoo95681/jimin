@@ -125,7 +125,7 @@ export class Ocean {
       uWave3: { value: new THREE.Vector4(WAVES[3][0], WAVES[3][1], WAVES[3][2], WAVES[3][3]) },
       uWaveB0: { value: new THREE.Vector4(WAVES[0][4], WAVES[0][5], WAVES[1][4], WAVES[1][5]) },
       uWaveB1: { value: new THREE.Vector4(WAVES[2][4], WAVES[2][5], WAVES[3][4], WAVES[3][5]) },
-      uRipple: { value: 0.42 },
+      uRipple: { value: 0.34 },
       uShoreX: { value: SHORE.waterline },
       uShoreTint: { value: new THREE.Color(SEA.shallow) },
       uFoamTint: { value: new THREE.Color(0xe8f0f2) },
@@ -198,7 +198,7 @@ export class Ocean {
           #include <map_fragment>
           float viewDist = length(vViewPosition);
           // Shallows warm and lighten as the bed rises.
-          diffuseColor.rgb = mix(diffuseColor.rgb, uShoreTint, vShoreT * 0.72);
+          diffuseColor.rgb = mix(diffuseColor.rgb, uShoreTint, vShoreT * 0.58);
 
           // Crest whitecaps, barely there on a calm sea.
           float crest = smoothstep(0.34, 0.74, vCrest) * vWaveFade;
