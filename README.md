@@ -29,10 +29,13 @@ do not work from `file://`).
 | `src/hotel.js` | 13-floor facade, window lights, floor picking + highlight |
 | `src/corridor.js` | Corridor, 20 doors, door-open sequence |
 | `src/room.js` | Guest room interior |
+| `src/skyview.js` | The sky/sea seen through an interior window |
 | `src/textures.js` | Procedural canvas textures |
+| `src/rng.js` | Seeded PRNG shared by textures and inventory |
 | `src/inventory.js` | Deterministic room inventory, pricing, availability |
 | `src/ui.js` | Search panel, calendar, floor price card, HUD |
 | `src/anim.js` | Easing, tweens, damped springs |
+| `tools/build-artifact.mjs` | Emits `dist/` for publishing as a Claude Artifact |
 
 ## Notes
 
@@ -42,3 +45,8 @@ do not work from `file://`).
   hotel.
 - Append `?t=19.5` to the URL to preview a specific KST hour, and
   `?d=2026-07-15` to preview a date (useful for checking snow in winter).
+  Without them the page uses the real current time.
+- `BRAND` in `src/config.js` renames the hotel everywhere, including the
+  lettering on the roof parapet.
+- three.js is pinned to 0.169.0 and loaded from a CDN through the import map
+  in `index.html`; there is no build step.

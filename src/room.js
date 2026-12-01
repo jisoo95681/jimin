@@ -119,10 +119,14 @@ export class Room {
     this.shell.add(this.wallRight);
 
     // Perimeter cove: a shallow recess that washes the ceiling.
-    this.cove = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mGlow);
-    this.cove.rotation.x = Math.PI / 2;
-    this.cove.position.y = CEIL - 0.015;
-    this.shell.add(this.cove);
+    this.coves = [];
+    for (let i = 0; i < 2; i++) {
+      const c = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.mGlow);
+      c.rotation.x = Math.PI / 2;
+      c.position.y = CEIL - 0.015;
+      this.coves.push(c);
+      this.shell.add(c);
+    }
 
     this._buildHeadboardWall();
     this._buildBed();
@@ -141,14 +145,14 @@ export class Room {
     this.reeds.castShadow = false;
     this.headboard.add(this.reeds);
 
-    this.hbPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.5, 1), this.mWalnutLight);
+    this.hbPanel = new THREE.Mesh(new THREE.BoxGeometry(1, 2.5, 0.09), this.mWalnutLight);
     this.headboard.add(this.hbPanel);
 
     // Concealed backlight above the tambour.
     this.hbGlow = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.16), this.mGlow);
     this.headboard.add(this.hbGlow);
 
-    this.hbReveal = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.025, 1), this.mBrass);
+    this.hbReveal = new THREE.Mesh(new THREE.BoxGeometry(1, 0.03, 0.05), this.mBrass);
     this.headboard.add(this.hbReveal);
 
     this.group.add(this.headboard);
@@ -379,8 +383,10 @@ export class Room {
     this.entryStone.position.set(0.75, 0.004, 0);
     this.ceiling.scale.set(D, W, 1);
     this.ceiling.position.set(D / 2, CEIL, 0);
-    this.cove.scale.set(D - 0.5, W - 0.5, 1);
-    this.cove.position.set(D / 2, CEIL - 0.015, 0);
+    for (let i = 0; i < 2; i++) {
+      this.coves[i].scale.set(D - 1.0, 0.26, 1);
+      this.coves[i].position.set(D / 2, CEIL - 0.015, (i ? 1 : -1) * (W / 2 - 0.22));
+    }
 
     const openW = 1.18, openH = 2.33;
     const sideW = (W - openW) / 2;
@@ -398,20 +404,20 @@ export class Room {
     // Headboard on the -z wall, bed against it.
     const hbZ = -half + 0.06;
     this.headboard.position.set(D * 0.42, 0, hbZ);
-    this.hbPanel.scale.set(1, 1, 2.6);
-    this.hbPanel.position.set(0, 1.3, 0);
+    this.hbPanel.scale.set(2.6, 1, 1);
+    this.hbPanel.position.set(0, 1.3, 0.045);
     const m = new THREE.Matrix4();
     for (let i = 0; i < 56; i++) {
-      const x = -1.26 + i * 0.046;
-      m.makeTranslation(x, 1.3, 0.05);
-      m.multiply(new THREE.Matrix4().makeRotationY(Math.PI / 2));
+      const x = -1.265 + i * 0.046;
+      m.makeTranslation(x, 1.3, 0.1);
+      m.multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2));
       this.reeds.setMatrixAt(i, m);
     }
     this.reeds.instanceMatrix.needsUpdate = true;
     this.hbGlow.scale.set(2.6, 1, 1);
     this.hbGlow.position.set(0, 2.62, 0.09);
-    this.hbReveal.scale.set(1, 1, 2.6);
-    this.hbReveal.position.set(0, 2.56, 0.06);
+    this.hbReveal.scale.set(2.62, 1, 1);
+    this.hbReveal.position.set(0, 2.57, 0.08);
 
     this.bed.position.set(D * 0.42, 0, hbZ + 1.02);
     this.bed.rotation.y = -Math.PI / 2;
@@ -435,11 +441,10 @@ export class Room {
     this.loungeChair.position.set(D - 1.35, 0, half - 1.0);
     this.loungeChair.rotation.y = -2.2;
     this.loungeTable.position.set(D - 1.3, 0, half - 1.85);
-    this.artFrame.position.set(D * 0.42, 1.65, -half + 0.03);
-    this.artFrame.visible = false;
-    this.artCanvas.position.set(D * 0.62, 1.62, half - 0.04);
-    this.artCanvas.rotation.y = Math.PI;
-    this.artCanvas.visible = false;
+    this.artFrame.position.set(D * 0.82, 1.62, -half + 0.025);
+    this.artFrame.rotation.y = Math.PI / 2;
+    this.artCanvas.position.set(D * 0.82, 1.62, -half + 0.05);
+    this.artCanvas.rotation.y = 0;
 
     // Window wall.
     const winH = CEIL - 0.25;
@@ -454,9 +459,9 @@ export class Room {
     this.cityPlane.position.copy(this.viewPlane.position);
     this.cityPlane.visible = !room.ocean;
     this.rail.scale.set(W - 0.2, 1, 1);
-    this.rail.position.set(-2.1, 0.55, 0);
+    this.rail.position.set(2.35, 0.56, 0);
     this.balcony.scale.set(1, 1, W - 0.2);
-    this.balcony.position.set(-1.2, -0.06, 0);
+    this.balcony.position.set(1.25, -0.06, 0);
     this.balcony.visible = room.ocean;
     this.rail.visible = room.ocean;
 

@@ -350,7 +350,7 @@ class App {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     this.timeline.update(dt);
 
-    const sky = this.atmo.update(dt, this._activeCamera());
+    const sky = this.atmo.update(dt, this.camera);
     this.renderer.toneMappingExposure = damp(
       this.renderer.toneMappingExposure, sky.exposure, 1.4, dt
     );

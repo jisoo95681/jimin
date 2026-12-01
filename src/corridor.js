@@ -572,8 +572,12 @@ export class Corridor {
       u.value = damp(u.value, target, 9, dt);
     }
 
-    if (stage === 'corridor' && !this.busy) this._hover(pointer, pointerPx, ui);
-    else if (ui) ui.showRoomTip(null);
+    if (stage === 'corridor' && !this.busy) {
+      this._hover(pointer, pointerPx, ui);
+    } else {
+      ui?.showRoomTip(null);
+      document.body.style.cursor = 'default';
+    }
 
     if (this.sky) {
       syncSkyView(this.viewUniforms, this.sky, dt, { facingEast: true, horizonY: 0.5 });

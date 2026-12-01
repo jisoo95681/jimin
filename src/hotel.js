@@ -470,7 +470,7 @@ export class Hotel {
   }
 
   _buildPickers() {
-    const w = HOTEL.facadeWidth + 1.6;
+    const w = HOTEL.facadeWidth;
     const geo = new THREE.PlaneGeometry(w, HOTEL.floorHeight);
     geo.rotateY(Math.PI / 2);
     const mat = new THREE.MeshBasicMaterial({

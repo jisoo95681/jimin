@@ -185,7 +185,7 @@ export class UI {
     this.el.hud.dataset.stage = stage;
     this.el.backBtn.hidden = stage === 'search';
     this.el.stageName.textContent = label || '';
-    this.el.viewTags.hidden = stage !== 'corridor' && stage !== 'entering';
+    this.el.viewTags.hidden = !['corridor', 'entering', 'leaving'].includes(stage);
     this.el.scrollHint.hidden = stage !== 'corridor';
   }
 

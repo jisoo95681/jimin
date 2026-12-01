@@ -431,7 +431,7 @@ export class Atmosphere {
     u.rayleigh.value = lerp(1.15, 3.1, twilight) * lerp(1, 0.55, st.nightFactor);
     u.mieCoefficient.value = lerp(0.0045, 0.009, twilight);
     u.mieDirectionalG.value = lerp(0.79, 0.872, twilight);
-    u.sunPosition.value.copy(dir).multiplyScalar(SKY_RADIUS);
+    u.sunPosition.value.copy(dir);
 
     const eu = this.envSky.material.uniforms;
     eu.turbidity.value = u.turbidity.value;
@@ -447,7 +447,8 @@ export class Atmosphere {
     const n = this.nightUniforms;
     n.uOpacity.value = st.nightFactor;
     n.uSunDir.value.copy(st.sunDir);
-    n.uGlowStrength.value = 1 - smoothstep(-16, -9, st.sunAltitudeDeg) * 0 - smoothstep(-18, -11, st.sunAltitudeDeg);
+    // Brightest just after the sun goes under, gone by full dark.
+    n.uGlowStrength.value = smoothstep(-20, -8, st.sunAltitudeDeg);
     this.night.visible = st.nightFactor > 0.002;
     this.envNight.visible = this.night.visible;
   }

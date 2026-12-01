@@ -245,15 +245,17 @@ export class Shore {
 
   update(dt, sky) {
     // Ground tones follow the light: sand goes gold at low sun, blue at night.
-    const warm = new THREE.Color(0xffffff).lerp(sky.sunColor, sky.twilight * 0.5);
-    const night = new THREE.Color(0x3d4553);
+    const warm = (this._warm ||= new THREE.Color()).setRGB(1, 1, 1).lerp(sky.sunColor, sky.twilight * 0.5);
+    const night = (this._night ||= new THREE.Color(0x3d4553));
+    const deepNight = (this._deep ||= new THREE.Color(0x14181f));
+    const ridgeNight = (this._ridgeNight ||= new THREE.Color(0x0d1219));
     this.sandMaterial.color.copy(warm).lerp(night, sky.nightFactor * 0.82);
     this.sandMaterial.color.multiplyScalar(0.94);
-    this.inlandMaterial.color.set(0x56594a).lerp(new THREE.Color(0x14181f), sky.nightFactor * 0.85);
+    this.inlandMaterial.color.set(0x56594a).lerp(deepNight, sky.nightFactor * 0.85);
     this.pineMaterial.color.set(0x2f4432).lerp(new THREE.Color(0x101820), sky.nightFactor * 0.82);
     this.headlandMaterial.color.set(0x5a5b52).lerp(new THREE.Color(0x14171c), sky.nightFactor * 0.85);
     for (const r of this.ridgeMaterials) {
-      r.mat.color.copy(r.base).lerp(new THREE.Color(0x0d1219), sky.nightFactor * 0.88);
+      r.mat.color.copy(r.base).lerp(ridgeNight, sky.nightFactor * 0.88);
     }
     this.poolMat.color.set(0x2e7f93).lerp(new THREE.Color(0x0d3f52), sky.nightFactor * 0.7);
   }
