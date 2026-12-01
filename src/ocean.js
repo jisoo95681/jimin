@@ -205,9 +205,9 @@ export class Ocean {
           // The wash: a band that runs up the sand and drains back.
           float shoreBand = 1.0 - smoothstep(2.0, 26.0, abs(vWorldXZ.x - (uShoreX - 9.0 + uWash * 11.0)));
           float lace = ripples(vec2(vWorldXZ.y * 0.34, vWorldXZ.x * 0.5) + vec2(uTime * 0.1, 0.0), uTime * 0.4);
-          float washFoam = shoreBand * smoothstep(0.3, 0.66, lace) * 1.0;
+          float washFoam = shoreBand * smoothstep(0.34, 0.8, lace) * 0.95;
           float inner = 1.0 - smoothstep(uShoreX - 26.0, uShoreX + 4.0, vWorldXZ.x);
-          washFoam = max(washFoam, inner * 0.7 * smoothstep(0.26, 0.74, lace + 0.1));
+          washFoam = max(washFoam, inner * 0.7 * smoothstep(0.3, 0.84, lace + 0.1));
 
           gFoam = clamp(capFoam + washFoam, 0.0, 1.0);
           gFoam *= 1.0 - smoothstep(700.0, 2000.0, viewDist);
@@ -259,7 +259,7 @@ export class Ocean {
 
     // Shallow tint follows the light so the sea never looks pasted on.
     const shallow = new THREE.Color(SEA.shallow)
-      .lerp(sky.horizonColor, 0.35)
+      .lerp(sky.horizonColor, 0.62)
       .lerp(new THREE.Color(0x0a1420), sky.nightFactor * 0.75);
     u.uShoreTint.value.copy(shallow);
     u.uFoamTint.value.copy(new THREE.Color(0xe8f0f2))
