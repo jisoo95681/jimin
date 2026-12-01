@@ -178,7 +178,7 @@ export class Hotel {
       color: 0xd6d1c7, roughness: 0.8, metalness: 0,
     });
     this.mLobbyGlass = new THREE.MeshStandardMaterial({
-      color: 0x17222b, roughness: 0.05, metalness: 0.15, envMapIntensity: 1.9,
+      color: 0x0c161e, roughness: 0.04, metalness: 0.1, envMapIntensity: 1.2,
       emissive: new THREE.Color(PALETTE.lampWarm), emissiveIntensity: 0.25,
     });
     this.mCove = new THREE.MeshBasicMaterial({
@@ -202,10 +202,32 @@ export class Hotel {
     base.castShadow = base.receiveShadow = true;
     this.group.add(base);
 
-    // Glazed lobby band facing the sea.
-    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.4, h - 3.0, width - 6), this.mLobbyGlass);
+    // Glazed lobby band facing the sea. Mullions keep it from reading as one
+    // solid slab across the base of the building.
+    const glassH = h - 3.0;
+    const glass = new THREE.Mesh(new THREE.BoxGeometry(0.4, glassH, width - 6), this.mLobbyGlass);
     glass.position.set(FRONT + 6.05, y0 + h / 2 - 0.4, 0);
     this.group.add(glass);
+
+    const mulMat = new THREE.MeshStandardMaterial({
+      color: 0xcfcabf, roughness: 0.5, metalness: 0.2,
+    });
+    const bays = Math.round((width - 6) / 5.4);
+    const mulGeo = new THREE.BoxGeometry(0.5, glassH, 0.2);
+    const mullions = new THREE.InstancedMesh(mulMat ? mulGeo : mulGeo, mulMat, bays + 1);
+    const mm = new THREE.Matrix4();
+    for (let i = 0; i <= bays; i++) {
+      const z = -(width - 6) / 2 + (i * (width - 6)) / bays;
+      mm.makeTranslation(FRONT + 6.12, y0 + h / 2 - 0.4, z);
+      mullions.setMatrixAt(i, mm);
+    }
+    mullions.instanceMatrix.needsUpdate = true;
+    this.group.add(mullions);
+
+    const transom = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.22, width - 6), mulMat);
+    transom.position.set(FRONT + 6.12, y0 + h / 2 - 0.4 + glassH / 2 - 1.1, 0);
+    this.group.add(transom);
+    this.mPodiumTrim = mulMat;
 
     // Deep overhang above the lobby — the shadow line under the tower.
     const canopy = new THREE.Mesh(new THREE.BoxGeometry(13, 0.65, width), this.mWhite);
