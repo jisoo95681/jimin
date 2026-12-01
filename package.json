@@ -1,0 +1,23 @@
+{
+  "name": "jimin",
+  "version": "1.0.0",
+  "description": "A real-time 3D hotel booking experience: search → fly in from the open sea → pick a floor on the lit facade → walk the corridor → step inside the room.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jisoo95681/jimin.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/jisoo95681/jimin/issues"
+  },
+  "homepage": "https://github.com/jisoo95681/jimin#readme",
+  "dependencies": {
+    "three": "^0.169.0"
+  }
+}

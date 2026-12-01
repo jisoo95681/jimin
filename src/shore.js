@@ -1,0 +1,262 @@
+/**
+ * The land: beach profile, pool deck, the pine grove behind the sand,
+ * headlands to the north and south, and the Taebaek ridge the sun sets behind.
+ */
+
+import * as THREE from 'three';
+import { SHORE, PALETTE } from './config.js';
+import { sand as sandTexture } from './textures.js';
+import { mulberry32 } from './rng.js';
+
+const rnd = mulberry32(20261201);
+
+/** Beach cross-section: world x -> ground height. */
+function beachHeight(x) {
+  if (x <= SHORE.deckEnd) return SHORE.deckY;
+  const t = (x - SHORE.deckEnd) / (SHORE.waterline + 14 - SHORE.deckEnd);
+  // berm, then a gentle slope into the water
+  const berm = Math.sin(Math.min(t * 3.4, Math.PI)) * 0.55;
+  return SHORE.sandCrestY + berm - Math.pow(t, 1.35) * 4.3;
+}
+
+export class Shore {
+  constructor(scene) {
+    this.scene = scene;
+    this.group = new THREE.Group();
+    scene.add(this.group);
+
+    this._buildBeach();
+    this._buildInland();
+    this._buildDeck();
+    this._buildPines();
+    this._buildHeadlands();
+    this._buildRidge();
+  }
+
+  _buildBeach() {
+    const W = 2400; // along Z
+    const D = 170;  // along X, from deck edge out past the waterline
+    const segX = 110, segZ = 180;
+    const geo = new THREE.PlaneGeometry(D, W, segX, segZ);
+    geo.rotateX(-Math.PI / 2);
+    const pos = geo.attributes.position;
+    const x0 = SHORE.deckEnd - 14;
+    for (let i = 0; i < pos.count; i++) {
+      const lx = pos.getX(i) + D / 2 + x0; // world x
+      const lz = pos.getZ(i);
+      let h = beachHeight(lx);
+      // Soft undulation along the shore so the waterline is not a ruler edge.
+      h += Math.sin(lz * 0.0075) * 0.34 + Math.sin(lz * 0.021 + 1.7) * 0.12;
+      pos.setX(i, lx);
+      pos.setY(i, h);
+    }
+    geo.computeVertexNormals();
+
+    const tex = sandTexture({ repeat: [6, 70] });
+    const mat = new THREE.MeshStandardMaterial({
+      map: tex.map,
+      normalMap: tex.normalMap,
+      normalScale: new THREE.Vector2(0.7, 0.7),
+      roughness: 0.96,
+      metalness: 0,
+      color: 0xffffff,
+    });
+    this.beach = new THREE.Mesh(geo, mat);
+    this.beach.position.x = 0;
+    this.beach.receiveShadow = true;
+    this.group.add(this.beach);
+    this.sandMaterial = mat;
+  }
+
+  _buildInland() {
+    const geo = new THREE.PlaneGeometry(3200, 3400, 1, 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshStandardMaterial({ color: 0x56594a, roughness: 0.97 });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(-1620, SHORE.deckY - 0.3, 0);
+    m.receiveShadow = true;
+    this.group.add(m);
+    this.inlandMaterial = mat;
+  }
+
+  _buildDeck() {
+    // Stone terrace between the hotel and the sand, with a long lap pool.
+    const deckGeo = new THREE.BoxGeometry(SHORE.deckEnd - 1, 0.5, 190);
+    const deckMat = new THREE.MeshStandardMaterial({ color: PALETTE.limestone, roughness: 0.78 });
+    const deck = new THREE.Mesh(deckGeo, deckMat);
+    deck.position.set((SHORE.deckEnd - 1) / 2 + 1, SHORE.deckY - 0.25, 0);
+    deck.receiveShadow = true;
+    this.group.add(deck);
+
+    const poolW = 11, poolL = 74;
+    const poolShell = new THREE.Mesh(
+      new THREE.BoxGeometry(poolW, 1.6, poolL),
+      new THREE.MeshStandardMaterial({ color: 0xdfe6e4, roughness: 0.3 })
+    );
+    poolShell.position.set(16, SHORE.deckY - 0.85, 0);
+    this.group.add(poolShell);
+
+    this.poolMat = new THREE.MeshStandardMaterial({
+      color: 0x2e7f93,
+      roughness: 0.05,
+      metalness: 0,
+      envMapIntensity: 1.1,
+      transparent: true,
+      opacity: 0.94,
+    });
+    const poolWater = new THREE.Mesh(new THREE.PlaneGeometry(poolW - 0.5, poolL - 0.5), this.poolMat);
+    poolWater.rotation.x = -Math.PI / 2;
+    poolWater.position.set(16, SHORE.deckY - 0.12, 0);
+    this.group.add(poolWater);
+
+    // Cabana row and loungers, read only as silhouettes from the sea.
+    const woodMat = new THREE.MeshStandardMaterial({ color: 0x8d7a60, roughness: 0.85 });
+    const canvasMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.9 });
+    for (let i = -4; i <= 4; i++) {
+      const z = i * 15 + (rnd() - 0.5) * 2;
+      const lounger = new THREE.Mesh(new THREE.BoxGeometry(2.0, 0.22, 0.75), woodMat);
+      lounger.position.set(23.5, SHORE.deckY + 0.3, z);
+      lounger.rotation.z = -0.1;
+      lounger.castShadow = true;
+      this.group.add(lounger);
+      if (i % 2 === 0) {
+        const umb = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.3, 6), canvasMat);
+        umb.position.set(23.5, SHORE.deckY + 1.15, z + 1.7);
+        umb.castShadow = true;
+        this.group.add(umb);
+      }
+    }
+  }
+
+  _buildPines() {
+    // Korean black pine grove behind the berm, as in the real Gangmun dunes.
+    const COUNT = 150;
+    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.3, 7.2, 6);
+    const trunkMat = new THREE.MeshStandardMaterial({ color: 0x4a3b2e, roughness: 0.95 });
+    const canopyGeo = new THREE.IcosahedronGeometry(1, 1);
+    const canopyMat = new THREE.MeshStandardMaterial({ color: 0x2f4432, roughness: 0.92, flatShading: true });
+
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, COUNT);
+    const canopies = new THREE.InstancedMesh(canopyGeo, canopyMat, COUNT * 3);
+    trunks.castShadow = canopies.castShadow = true;
+    trunks.receiveShadow = canopies.receiveShadow = true;
+
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const e = new THREE.Euler();
+    const s = new THREE.Vector3();
+    const p = new THREE.Vector3();
+    let ci = 0;
+    for (let i = 0; i < COUNT; i++) {
+      // Two bands flanking the hotel, plus a thin strip behind the sand.
+      const band = rnd();
+      let z, x;
+      // Two groves flanking the hotel, plus a thin line along the dune crest.
+      if (band < 0.44) { z = -78 - rnd() * 520; x = 24 + rnd() * 12; }
+      else if (band < 0.88) { z = 78 + rnd() * 520; x = 24 + rnd() * 12; }
+      else { z = (rnd() < 0.5 ? -1 : 1) * (150 + rnd() * 900); x = 30 + rnd() * 8; }
+
+      const h = 0.8 + rnd() * 0.55;
+      const y = SHORE.sandCrestY;
+      e.set((rnd() - 0.5) * 0.14, rnd() * 6.28, (rnd() - 0.5) * 0.18);
+      q.setFromEuler(e);
+      p.set(x, y + 3.6 * h, z);
+      s.set(1, h, 1);
+      m.compose(p, q, s);
+      trunks.setMatrixAt(i, m);
+
+      const tiers = 3;
+      for (let t = 0; t < tiers; t++) {
+        const r = (3.4 - t * 0.75) * (0.8 + rnd() * 0.4);
+        const cy = y + 5.2 * h + t * 1.5 * h;
+        e.set(rnd() * 3, rnd() * 6.28, rnd() * 3);
+        q.setFromEuler(e);
+        p.set(x + (rnd() - 0.5) * 1.1, cy, z + (rnd() - 0.5) * 1.1);
+        s.set(r, r * 0.52, r);
+        m.compose(p, q, s);
+        canopies.setMatrixAt(ci++, m);
+      }
+    }
+    for (; ci < COUNT * 3; ci++) {
+      m.compose(new THREE.Vector3(0, -999, 0), q, new THREE.Vector3(0.001, 0.001, 0.001));
+      canopies.setMatrixAt(ci, m);
+    }
+    trunks.instanceMatrix.needsUpdate = true;
+    canopies.instanceMatrix.needsUpdate = true;
+    this.group.add(trunks, canopies);
+    this.pineMaterial = canopyMat;
+  }
+
+  _buildHeadlands() {
+    // Rocky points closing the bay at both ends of the beach.
+    const mat = new THREE.MeshStandardMaterial({ color: 0x5a5b52, roughness: 0.95, flatShading: true });
+    for (const sign of [-1, 1]) {
+      const g = new THREE.Group();
+      for (let i = 0; i < 16; i++) {
+        const r = 10 + rnd() * 26;
+        const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(r, 0), mat);
+        rock.position.set(
+          40 + rnd() * 95,
+          -6 + rnd() * 9,
+          sign * (700 + rnd() * 240)
+        );
+        rock.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+        rock.scale.y = 0.42 + rnd() * 0.4;
+        rock.castShadow = true;
+        g.add(rock);
+      }
+      this.group.add(g);
+    }
+    this.headlandMaterial = mat;
+  }
+
+  _buildRidge() {
+    // The Taebaek range inland. The sun goes down behind it, and distance plus
+    // fog is what makes it read as a ridge rather than a row of cones.
+    this.ridgeMaterials = [];
+    const layers = [
+      { dist: -1700, count: 15, h: [150, 260], w: [420, 680], color: 0x3c4742, step: 640 },
+      { dist: -3600, count: 13, h: [240, 400], w: [700, 1100], color: 0x47555a, step: 1180 },
+      { dist: -6600, count: 11, h: [330, 560], w: [1100, 1700], color: 0x55646c, step: 2000 },
+    ];
+    for (const layer of layers) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: layer.color, roughness: 1, flatShading: true,
+      });
+      this.ridgeMaterials.push({ mat, base: new THREE.Color(layer.color) });
+      const geo = [];
+      for (let i = -Math.floor(layer.count / 2); i <= Math.floor(layer.count / 2); i++) {
+        const h = layer.h[0] + rnd() * (layer.h[1] - layer.h[0]);
+        const w = layer.w[0] + rnd() * (layer.w[1] - layer.w[0]);
+        // Shallow, wide cones with the tip cut off read as ridgelines, not pyramids.
+        const cone = new THREE.Mesh(new THREE.ConeGeometry(w, h, 9, 1), mat);
+        cone.position.set(
+          layer.dist + (rnd() - 0.5) * layer.step * 0.8,
+          h / 2 - h * 0.46,
+          i * layer.step + (rnd() - 0.5) * layer.step * 0.5
+        );
+        cone.rotation.y = rnd() * 3;
+        cone.scale.set(1, 1, 0.55 + rnd() * 0.4);
+        geo.push(cone);
+      }
+      for (const c of geo) this.group.add(c);
+    }
+  }
+
+  update(dt, sky) {
+    // Ground tones follow the light: sand goes gold at low sun, blue at night.
+    const warm = new THREE.Color(0xffffff).lerp(sky.sunColor, sky.twilight * 0.5);
+    const night = new THREE.Color(0x3d4553);
+    this.sandMaterial.color.copy(warm).lerp(night, sky.nightFactor * 0.82);
+    this.sandMaterial.color.multiplyScalar(0.94);
+    this.inlandMaterial.color.set(0x56594a).lerp(new THREE.Color(0x14181f), sky.nightFactor * 0.85);
+    this.pineMaterial.color.set(0x2f4432).lerp(new THREE.Color(0x101820), sky.nightFactor * 0.82);
+    this.headlandMaterial.color.set(0x5a5b52).lerp(new THREE.Color(0x14171c), sky.nightFactor * 0.85);
+    for (const r of this.ridgeMaterials) {
+      r.mat.color.copy(r.base).lerp(new THREE.Color(0x0d1219), sky.nightFactor * 0.88);
+    }
+    this.poolMat.color.set(0x2e7f93).lerp(new THREE.Color(0x0d3f52), sky.nightFactor * 0.7);
+  }
+}
+
+export { beachHeight };
