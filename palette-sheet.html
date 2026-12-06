@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>달력 색 조합 다섯 가지</title>
+<style>
+/* 레이아웃: 조합마다 4등분 색 띠 한 줄 + 아래에 분류/hex, 그 아래 라이트·다크 적용 예 */
+:root{
+  --bg:#f5f4f1; --surface:#ffffff; --ink:#15171c; --ink2:#5d6271; --ink3:#9298a5;
+  --line:#e4e3de; --soft:#efeeea;
+  --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark; --bg:#0f1013; --surface:#17191e; --ink:#edeef1; --ink2:#9ba1ad;
+  --ink3:#6c727e; --line:#282b32; --soft:#1e2128;}}
+:root[data-theme="dark"]{
+  color-scheme:dark; --bg:#0f1013; --surface:#17191e; --ink:#edeef1; --ink2:#9ba1ad;
+  --ink3:#6c727e; --line:#282b32; --soft:#1e2128;}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.55;
+  -webkit-font-smoothing:antialiased}
+.wrap{max-width:860px;margin:0 auto;padding:44px 20px 80px}
+header.top h1{font-size:30px;font-weight:800;letter-spacing:-.035em;margin:0 0 10px;text-wrap:balance}
+header.top p{margin:0 0 34px;color:var(--ink2);font-size:14px;max-width:60ch}
+.pal{margin-bottom:38px}
+.hd{display:flex;align-items:baseline;gap:11px}
+.no{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--ink3);letter-spacing:.04em}
+.hd h2{font-size:20px;font-weight:800;letter-spacing:-.02em;margin:0}
+.ds{margin:4px 0 14px;color:var(--ink2);font-size:13.5px;max-width:62ch}
+.strip{display:grid;grid-template-columns:repeat(4,1fr);height:132px;border-radius:12px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(20,24,34,.06),0 12px 28px -18px rgba(20,24,34,.45)}
+@media (max-width:520px){.strip{height:104px}}
+.blk{height:100%}
+.labels{display:grid;grid-template-columns:repeat(4,1fr);gap:0;margin-top:10px}
+.lb{display:flex;flex-direction:column;gap:1px;padding-right:8px;min-width:0}
+.nm{font-size:13px;font-weight:600}
+.hx{font-family:var(--mono);font-size:11.5px;color:var(--ink3);background:none;border:none;
+  padding:0;text-align:left;cursor:pointer;letter-spacing:.02em}
+.hx:hover,.hx:focus-visible{color:var(--ink)}
+.hx.ok{color:var(--ink)}
+.vars{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+@media (max-width:640px){.vars{grid-template-columns:1fr}}
+.vbox{border:1px solid var(--line);border-radius:10px;padding:10px 11px 11px}
+.vbox.light{background:#ffffff}
+.vbox.dark{background:#16181d;border-color:#282d35}
+.vt{display:block;font-size:10.5px;font-weight:700;letter-spacing:.09em;margin-bottom:7px}
+.vbox.light .vt{color:#9298a5}
+.vbox.dark .vt{color:#767d8a}
+.vrow{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.vc{display:block;font-size:11.5px;font-weight:600;padding:5px 6px;border-radius:5px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+footer{margin-top:14px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink3);font-size:12.5px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);
+  color:var(--bg);font-size:12.5px;font-weight:600;padding:8px 14px;border-radius:999px;
+  opacity:0;pointer-events:none;transition:opacity .18s}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+</style></head><body><div class="wrap">
+<header class="top">
+<h1>달력 색 조합 다섯 가지</h1>
+<p>개인 · 친구 · 가족 · 업무 네 분류용입니다. 큰 띠가 순수색, 아래 두 상자는 그 색을 달력 칩에 썼을 때의 라이트 · 다크 모습입니다. hex를 누르면 복사됩니다.</p>
+</header>
+<section class="pal"><div class="hd"><span class="no">01</span><h2>아쿠아 스플래시</h2></div><p class="ds">Pantone 2027 올해의 색 Aqua Splash(블루그린) 계열. 아쿠아 + 코랄 + 샌드골드 + 인디고.</p><div class="strip"><div class="blk" style="background:#19B3C4"></div><div class="blk" style="background:#FF6B57"></div><div class="blk" style="background:#F0B429"></div><div class="blk" style="background:#3730A3"></div></div><div class="labels"><div class="lb"><span class="nm">개인</span><button class="hx" type="button" data-hex="#19B3C4">#19B3C4</button></div><div class="lb"><span class="nm">친구</span><button class="hx" type="button" data-hex="#FF6B57">#FF6B57</button></div><div class="lb"><span class="nm">가족</span><button class="hx" type="button" data-hex="#F0B429">#F0B429</button></div><div class="lb"><span class="nm">업무</span><button class="hx" type="button" data-hex="#3730A3">#3730A3</button></div></div><div class="vars"><div class="vbox light"><span class="vt">라이트</span><div class="vrow"><span class="vc" style="background:#dff4f7;color:#107580;border-left:3px solid #19B3C4">개인</span><span class="vc" style="background:#ffeae7;color:#d61a00;border-left:3px solid #FF6B57">친구</span><span class="vc" style="background:#fdf4e1;color:#8f670a;border-left:3px solid #F0B429">가족</span><span class="vc" style="background:#e3e2f2;color:#3730a3;border-left:3px solid #3730A3">업무</span></div></div><div class="vbox dark"><span class="vt">다크</span><div class="vrow"><span class="vc" style="background:#17373e;color:#19b3c4;border-left:3px solid #19B3C4">개인</span><span class="vc" style="background:#452929;color:#ff6b57;border-left:3px solid #FF6B57">친구</span><span class="vc" style="background:#42371f;color:#f0b429;border-left:3px solid #F0B429">가족</span><span class="vc" style="background:#1d1d38;color:#847ed9;border-left:3px solid #3730A3">업무</span></div></div></div></section><section class="pal"><div class="hd"><span class="no">02</span><h2>세이지 테라코타</h2></div><p class="ds">2026 디자이너 설문 1위 조합. 어스톤 중심이라 오래 봐도 눈이 덜 피로함.</p><div class="strip"><div class="blk" style="background:#6E9A77"></div><div class="blk" style="background:#CB6A43"></div><div class="blk" style="background:#9A6690"></div><div class="blk" style="background:#4F6076"></div></div><div class="labels"><div class="lb"><span class="nm">개인</span><button class="hx" type="button" data-hex="#6E9A77">#6E9A77</button></div><div class="lb"><span class="nm">친구</span><button class="hx" type="button" data-hex="#CB6A43">#CB6A43</button></div><div class="lb"><span class="nm">가족</span><button class="hx" type="button" data-hex="#9A6690">#9A6690</button></div><div class="lb"><span class="nm">업무</span><button class="hx" type="button" data-hex="#4F6076">#4F6076</button></div></div><div class="vars"><div class="vbox light"><span class="vt">라이트</span><div class="vrow"><span class="vc" style="background:#ebf1ec;color:#517558;border-left:3px solid #6E9A77">개인</span><span class="vc" style="background:#f8eae5;color:#a8512e;border-left:3px solid #CB6A43">친구</span><span class="vc" style="background:#f1eaef;color:#8b5c82;border-left:3px solid #9A6690">가족</span><span class="vc" style="background:#e6e9ec;color:#4f6076;border-left:3px solid #4F6076">업무</span></div></div><div class="vbox dark"><span class="vt">다크</span><div class="vrow"><span class="vc" style="background:#28322f;color:#7aa282;border-left:3px solid #6E9A77">개인</span><span class="vc" style="background:#3a2825;color:#d27d5b;border-left:3px solid #CB6A43">친구</span><span class="vc" style="background:#302834;color:#ae85a6;border-left:3px solid #9A6690">가족</span><span class="vc" style="background:#21262f;color:#7b8ea6;border-left:3px solid #4F6076">업무</span></div></div></div></section><section class="pal"><div class="hd"><span class="no">03</span><h2>버터 오베르진</h2></div><p class="ds">설문 2위 조합. 버터옐로와 가지색 대비에 피스타치오·수레국화를 붙임.</p><div class="strip"><div class="blk" style="background:#9DC264"></div><div class="blk" style="background:#EFC14A"></div><div class="blk" style="background:#7A4A72"></div><div class="blk" style="background:#5E7FD4"></div></div><div class="labels"><div class="lb"><span class="nm">개인</span><button class="hx" type="button" data-hex="#9DC264">#9DC264</button></div><div class="lb"><span class="nm">친구</span><button class="hx" type="button" data-hex="#EFC14A">#EFC14A</button></div><div class="lb"><span class="nm">가족</span><button class="hx" type="button" data-hex="#7A4A72">#7A4A72</button></div><div class="lb"><span class="nm">업무</span><button class="hx" type="button" data-hex="#5E7FD4">#5E7FD4</button></div></div><div class="vars"><div class="vbox light"><span class="vt">라이트</span><div class="vrow"><span class="vc" style="background:#f1f6e9;color:#5b772f;border-left:3px solid #9DC264">개인</span><span class="vc" style="background:#fdf6e6;color:#8e6a0d;border-left:3px solid #EFC14A">친구</span><span class="vc" style="background:#ece6eb;color:#7a4a72;border-left:3px solid #7A4A72">가족</span><span class="vc" style="background:#e8edf9;color:#3e65cb;border-left:3px solid #5E7FD4">업무</span></div></div><div class="vbox dark"><span class="vt">다크</span><div class="vrow"><span class="vc" style="background:#313a2b;color:#9dc264;border-left:3px solid #9DC264">개인</span><span class="vc" style="background:#413a26;color:#efc14a;border-left:3px solid #EFC14A">친구</span><span class="vc" style="background:#2a222e;color:#af7ba6;border-left:3px solid #7A4A72">가족</span><span class="vc" style="background:#242d42;color:#7692da;border-left:3px solid #5E7FD4">업무</span></div></div></div></section><section class="pal"><div class="hd"><span class="no">04</span><h2>루미너스</h2></div><p class="ds">WGSN 2027 SS 팔레트 방향. 채도 높은 네 색이라 다크 모드에서 특히 선명함.</p><div class="strip"><div class="blk" style="background:#2FB673"></div><div class="blk" style="background:#F0509B"></div><div class="blk" style="background:#FF7A1A"></div><div class="blk" style="background:#2F6BFF"></div></div><div class="labels"><div class="lb"><span class="nm">개인</span><button class="hx" type="button" data-hex="#2FB673">#2FB673</button></div><div class="lb"><span class="nm">친구</span><button class="hx" type="button" data-hex="#F0509B">#F0509B</button></div><div class="lb"><span class="nm">가족</span><button class="hx" type="button" data-hex="#FF7A1A">#FF7A1A</button></div><div class="lb"><span class="nm">업무</span><button class="hx" type="button" data-hex="#2F6BFF">#2F6BFF</button></div></div><div class="vars"><div class="vbox light"><span class="vt">라이트</span><div class="vrow"><span class="vc" style="background:#e2f5eb;color:#1f794d;border-left:3px solid #2FB673">개인</span><span class="vc" style="background:#fde6f1;color:#cd126a;border-left:3px solid #F0509B">친구</span><span class="vc" style="background:#ffecdf;color:#b34b00;border-left:3px solid #FF7A1A">가족</span><span class="vc" style="background:#e2eaff;color:#1055ff;border-left:3px solid #2F6BFF">업무</span></div></div><div class="vbox dark"><span class="vt">다크</span><div class="vrow"><span class="vc" style="background:#1b382e;color:#2fb673;border-left:3px solid #2FB673">개인</span><span class="vc" style="background:#422336;color:#f15ea3;border-left:3px solid #F0509B">친구</span><span class="vc" style="background:#452c1c;color:#ff7a1a;border-left:3px solid #FF7A1A">가족</span><span class="vc" style="background:#1b294a;color:#5d8cff;border-left:3px solid #2F6BFF">업무</span></div></div></div></section><section class="pal"><div class="hd"><span class="no">05</span><h2>뮤티드 뉴트럴</h2></div><p class="ds">따뜻한 오프화이트 배경 전제의 저채도 조합. 가장 조용하고 업무용에 무난함.</p><div class="strip"><div class="blk" style="background:#5AA89B"></div><div class="blk" style="background:#D99766"></div><div class="blk" style="background:#A87E9E"></div><div class="blk" style="background:#6882A8"></div></div><div class="labels"><div class="lb"><span class="nm">개인</span><button class="hx" type="button" data-hex="#5AA89B">#5AA89B</button></div><div class="lb"><span class="nm">친구</span><button class="hx" type="button" data-hex="#D99766">#D99766</button></div><div class="lb"><span class="nm">가족</span><button class="hx" type="button" data-hex="#A87E9E">#A87E9E</button></div><div class="lb"><span class="nm">업무</span><button class="hx" type="button" data-hex="#6882A8">#6882A8</button></div></div><div class="vars"><div class="vbox light"><span class="vt">라이트</span><div class="vrow"><span class="vc" style="background:#e8f3f1;color:#3f776d;border-left:3px solid #5AA89B">개인</span><span class="vc" style="background:#faf0ea;color:#a25c28;border-left:3px solid #D99766">친구</span><span class="vc" style="background:#f3edf1;color:#8b5e80;border-left:3px solid #A87E9E">가족</span><span class="vc" style="background:#eaeef3;color:#536b8f;border-left:3px solid #6882A8">업무</span></div></div><div class="vbox dark"><span class="vt">다크</span><div class="vrow"><span class="vc" style="background:#243536;color:#5aa89b;border-left:3px solid #5AA89B">개인</span><span class="vc" style="background:#3d312c;color:#d99766;border-left:3px solid #D99766">친구</span><span class="vc" style="background:#332c37;color:#b08aa7;border-left:3px solid #A87E9E">가족</span><span class="vc" style="background:#262d39;color:#7f95b5;border-left:3px solid #6882A8">업무</span></div></div></div></section>
+<footer>글자색은 색상을 유지한 채 명도만 조정해 따로 계산했습니다. 라이트 · 다크 20개 조합 모두 해당 배경 위에서 WCAG AA 4.5:1 이상입니다.</footer>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function(){
+  var t=document.getElementById('toast'), timer=null;
+  document.addEventListener('click', function(e){
+    var b=e.target.closest('.hx'); if(!b) return;
+    var hex=b.dataset.hex;
+    var done=function(ok){
+      b.classList.add('ok');
+      t.textContent = ok ? hex+' 복사함' : '복사하지 못했습니다';
+      t.classList.add('on');
+      if(timer) clearTimeout(timer);
+      timer=setTimeout(function(){ t.classList.remove('on'); b.classList.remove('ok'); },1600);
+    };
+    try{
+      navigator.clipboard.writeText(hex).then(function(){done(true);},function(){done(false);});
+    }catch(err){ done(false); }
+  });
+})();
+</script>
+</body></html>
